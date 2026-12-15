@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hemianopsia &amp; Quadrantanopsia Visual Field Stimulator</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    .hidden {
+      display: none !important;
+    }
+    .canvas-shell:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      border-radius: 0;
+      border: none;
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .seg-btn[aria-pressed="false"] {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--border);
+    }
+    .seg-btn[aria-pressed="false"]:hover {
+      background: var(--accent);
+    }
+    .swatch-btn[aria-pressed="true"] {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    @keyframes feedbackPop {
+      0% { transform: scale(0.92); opacity: 0; }
+      20% { transform: scale(1); opacity: 1; }
+      85% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.98); opacity: 0; }
+    }
+    .feedback-pop {
+      animation: feedbackPop 0.75s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Top Header -->
+    <header id="appHeader" class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" opacity="0.28"></path>
+            <line x1="12" y1="7" x2="12" y2="17"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight">Visual Field Stimulator</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Hemianopsia &amp; Quadrantanopsia Rehabilitation Trainer</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" aria-label="Primary Views">
+        <button id="navSetup" type="button" class="seg-btn px-3 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="true">Configure</button>
+        <button id="navSession" type="button" class="seg-btn px-3 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="false">Session</button>
+        <button id="navResults" type="button" class="seg-btn px-3 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="false">Results</button>
+        <button id="navHistory" type="button" class="seg-btn px-3 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="false">History <span id="historyBadge" class="ml-1 opacity-75"></span></button>
+      </nav>
+    </header>
+
+    <!-- ===================== VIEW 1: SETUP / CONFIGURE ===================== -->
+    <main id="viewSetup" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Left Column: Visual Field Selection & Live Field Map Preview -->
+        <section class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">1. Blind Visual Field</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Select the affected hemifield or quadrant to stimulate</p>
+              </div>
+              <span id="fieldTag" class="text-xs font-medium px-2 py-0.5 rounded bg-[var(--accent)] text-[var(--foreground)]">Left Hemianopsia</span>
+            </div>
+
+            <!-- Interactive SVG Field Preview -->
+            <div class="relative w-full aspect-[16/10] rounded-lg overflow-hidden border border-[var(--border)]" id="fieldPreviewContainer">
+              <canvas id="fieldPreviewCanvas" class="w-full h-full block"></canvas>
+              <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
+                <span class="text-xs px-2 py-0.5 rounded bg-black/60 text-white/90">Fixate on center cross (+)</span>
+                <span id="previewZoneLabel" class="text-xs px-2 py-0.5 rounded bg-black/60 text-white/90">Full Blind Field</span>
+              </div>
+            </div>
+
+            <!-- Field Defect Presets -->
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-[var(--muted-foreground)]">Hemianopsia (Half Field)</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-field="left-hemi" class="field-btn seg-btn px-3 py-2 rounded-lg border text-xs font-medium text-left transition cursor-pointer" aria-pressed="true">Left Hemianopsia</button>
+                <button type="button" data-field="right-hemi" class="field-btn seg-btn px-3 py-2 rounded-lg border text-xs font-medium text-left transition cursor-pointer" aria-pressed="false">Right Hemianopsia</button>
+              </div>
+
+              <div class="text-xs font-medium text-[var(--muted-foreground)] pt-1">Quadrantanopsia (Single Quadrant)</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-field="upper-left" class="field-btn seg-btn px-3 py-2 rounded-lg border text-xs font-medium text-left transition cursor-pointer" aria-pressed="false">Upper-Left Quadrant</button>
+                <button type="button" data-field="upper-right" class="field-btn seg-btn px-3 py-2 rounded-lg border text-xs font-medium text-left transition cursor-pointer" aria-pressed="false">Upper-Right Quadrant</button>
+                <button type="button" data-field="lower-left" class="field-btn seg-btn px-3 py-2 rounded-lg border text-xs font-medium text-left transition cursor-pointer" aria-pressed="false">Lower-Left Quadrant</button>
+                <button type="button" data-field="lower-right" class="field-btn seg-btn px-3 py-2 rounded-lg border text-xs font-medium text-left transition cursor-pointer" aria-pressed="false">Lower-Right Quadrant</button>
+              </div>
+            </div>
+
+            <!-- Zone Focus -->
+            <div class="space-y-1.5 pt-1">
+              <label class="text-xs font-medium text-[var(--muted-foreground)] block">Stimulation Zone Focus</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-zone="full" class="zone-btn seg-btn px-2 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="true">Full Field</button>
+                <button type="button" data-zone="border" class="zone-btn seg-btn px-2 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="false">Border Zone</button>
+                <button type="button" data-zone="periphery" class="zone-btn seg-btn px-2 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer" aria-pressed="false">Deep Periphery</button>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">Border Zone concentrates stimuli near the vertical/horizontal meridian where transition-zone recovery often begins.</p>
+            </div>
+          </div>
+
+          <!-- Primary Start CTA -->
+          <div class="pt-2 border-t border-[var(--border)] space-y-2.5">
+            <button id="btnStartSession" type="button" class="w-full py-2.5 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
+              Start Stimulation Session
+            </button>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Clinical note:</strong> Intended for visual field practice and research—not a substitute for clinical ophthalmology or neuro-rehabilitation care. If you have a history of photosensitive epilepsy, disable Flicker before starting.
+            </p>
+          </div>
+        </section>
+
+        <!-- Right Column: Therapy Mode & Stimulus Properties -->
+        <section class="lg:col-span-7 space-y-4">
+
+          <!-- Mode Selector Card -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div>
+              <h2 class="text-sm font-semibold">2. Exercise Mode</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Choose between target detection/tapping and line orientation guessing</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" id="modeTapBtn" data-mode="tapping" class="mode-btn text-left p-3.5 rounded-xl border transition cursor-pointer" aria-pressed="true">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-sm font-semibold">Tapping Mode</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-black/15">Detection</span>
+                </div>
+                <p class="text-xs opacity-85 leading-relaxed">Variable shapes, sizes, colors, and flickering targets appear in the blind field. Tap directly on targets (or press Space while fixating).</p>
+              </button>
+
+              <button type="button" id="modeOrientBtn" data-mode="orientation" class="mode-btn text-left p-3.5 rounded-xl border transition cursor-pointer" aria-pressed="false">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-sm font-semibold">Orientation Mode</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-black/15">Vertical / Horizontal</span>
+                </div>
+                <p class="text-xs opacity-85 leading-relaxed">A line in the blind field changes orientation between Vertical (|) and Horizontal (—). Guess the orientation to train residual pattern vision.</p>
+              </button>
+            </div>
+
+            <!-- Mode-Specific Sub-Options -->
+            <div id="tappingOptions" class="pt-2 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <label class="text-xs font-medium text-[var(--muted-foreground)] block">Target Shapes</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-shape="mixed" class="shape-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="true">Mixed</button>
+                  <button type="button" data-shape="circle" class="shape-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Circle</button>
+                  <button type="button" data-shape="ring" class="shape-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Bullseye</button>
+                  <button type="button" data-shape="checker" class="shape-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Checker</button>
+                  <button type="button" data-shape="star" class="shape-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Starburst</button>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-xs font-medium text-[var(--muted-foreground)] block">Response Input</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" data-tapinput="direct" class="tapinput-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="true">Direct Tap</button>
+                  <button type="button" data-tapinput="fixation" class="tapinput-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Fixation (Space)</button>
+                </div>
+                <p id="tapInputHint" class="text-xs text-[var(--muted-foreground)]">Tap directly on each target when detected.</p>
+              </div>
+            </div>
+
+            <div id="orientationOptions" class="hidden pt-2 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="space-y-1.5">
+                <label class="text-xs font-medium text-[var(--muted-foreground)] block">Line Stimulus Style</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-linestyle="bar" class="linestyle-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="true">Solid</button>
+                  <button type="button" data-linestyle="double" class="linestyle-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Double</button>
+                  <button type="button" data-linestyle="grating" class="linestyle-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Grating</button>
+                  <button type="button" data-linestyle="mixed" class="linestyle-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Mixed</button>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-xs font-medium text-[var(--muted-foreground)] block">Line Placement</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" data-orientpos="variable" class="orientpos-btn seg-btn px-2 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="true">Variable</button>
+                  <button type="button" data-orientpos="fixed" class="orientpos-btn seg-btn px-2 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Fixed Spot</button>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)]">Fixed Spot flips | / — in place.</p>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-xs font-medium text-[var(--muted-foreground)] block">Presentation Timing</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" data-orienthold="until" class="orienthold-btn seg-btn px-2 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="true">Until Guess</button>
+                  <button type="button" data-orienthold="timed" class="orienthold-btn seg-btn px-2 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Timed Flash</button>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)]">Keys: V / ↑↓ or H / ←→</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stimulus Properties Card: Colors, Flicker, Size, Timing -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+            <h2 class="text-sm font-semibold">3. Target Appearance, Colors &amp; Flicker</h2>
+
+            <!-- Color Selection -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-medium text-[var(--muted-foreground)]">Stimulus Color Palette</label>
+                <span id="colorLabel" class="text-xs font-medium">Variable (Multi-Color)</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-color="mixed" class="swatch-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 cursor-pointer" aria-pressed="true">
+                  <span class="w-3.5 h-3.5 rounded-full inline-block" style="background: conic-gradient(#facc15, #ef4444, #38bdf8, #4ade80, #ffffff, #facc15);"></span>
+                  Multi-Color
+                </button>
+                <button type="button" data-color="white" class="swatch-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 cursor-pointer" aria-pressed="false">
+                  <span class="w-3.5 h-3.5 rounded-full inline-block border border-neutral-400" style="background:#ffffff;"></span>
+                  White
+                </button>
+                <button type="button" data-color="yellow" class="swatch-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 cursor-pointer" aria-pressed="false">
+                  <span class="w-3.5 h-3.5 rounded-full inline-block" style="background:#facc15;"></span>
+                  Yellow
+                </button>
+                <button type="button" data-color="red" class="swatch-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 cursor-pointer" aria-pressed="false">
+                  <span class="w-3.5 h-3.5 rounded-full inline-block" style="background:#ef4444;"></span>
+                  Red
+                </button>
+                <button type="button" data-color="cyan" class="swatch-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 cursor-pointer" aria-pressed="false">
+                  <span class="w-3.5 h-3.5 rounded-full inline-block" style="background:#38bdf8;"></span>
+                  Cyan
+                </button>
+                <button type="button" data-color="green" class="swatch-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 cursor-pointer" aria-pressed="false">
+                  <span class="w-3.5 h-3.5 rounded-full inline-block" style="background:#4ade80;"></span>
+                  Green
+                </button>
+              </div>
+            </div>
+
+            <!-- Flicker Controls -->
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold">Flickering Stimulation</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Temporal modulation activates motion/magnocellular visual pathways</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-flicker="off" class="flicker-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Off</button>
+                  <button type="button" data-flicker="mixed" class="flicker-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="true">Mixed</button>
+                  <button type="button" data-flicker="always" class="flicker-btn seg-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" aria-pressed="false">Always On</button>
+                </div>
+              </div>
+
+              <div id="flickerDetails" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">Flicker Rate</span>
+                    <span id="flickerHzVal" class="font-mono tabular-nums font-medium">6 Hz</span>
+                  </div>
+                  <input id="flickerHz" type="range" min="2" max="12" step="1" value="6" class="w-full" />
+                </div>
+                <div class="space-y-1">
+                  <span class="text-xs text-[var(--muted-foreground)] block">Modulation Pattern</span>
+                  <div class="grid grid-cols-3 gap-1">
+                    <button type="button" data-fstyle="pulse" class="fstyle-btn seg-btn px-2 py-1 rounded border text-xs font-medium cursor-pointer" aria-pressed="true">Pulse</button>
+                    <button type="button" data-fstyle="reverse" class="fstyle-btn seg-btn px-2 py-1 rounded border text-xs font-medium cursor-pointer" aria-pressed="false">Reverse</button>
+                    <button type="button" data-fstyle="sine" class="fstyle-btn seg-btn px-2 py-1 rounded border text-xs font-medium cursor-pointer" aria-pressed="false">Smooth</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sliders Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Target Size</span>
+                  <span id="sizeVal" class="font-mono tabular-nums font-medium">Variable (Med)</span>
+                </div>
+                <select id="sizeSelect" class="w-full px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+                  <option value="variable" selected>Variable (Random Small–Large)</option>
+                  <option value="small">Small (High precision)</option>
+                  <option value="medium">Medium (Standard)</option>
+                  <option value="large">Large (High salience)</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Canvas Background</span>
+                  <span id="bgLabel" class="font-medium">Darkroom</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1">
+                  <button type="button" data-canvasbg="dark" class="canvasbg-btn seg-btn px-2 py-1 rounded border text-xs font-medium cursor-pointer" aria-pressed="true">Dark</button>
+                  <button type="button" data-canvasbg="gray" class="canvasbg-btn seg-btn px-2 py-1 rounded border text-xs font-medium cursor-pointer" aria-pressed="false">Mid-Gray</button>
+                  <button type="button" data-canvasbg="light" class="canvasbg-btn seg-btn px-2 py-1 rounded border text-xs font-medium cursor-pointer" aria-pressed="false">Light</button>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Trials per Session</span>
+                  <span id="trialsVal" class="font-mono tabular-nums font-medium">20 trials</span>
+                </div>
+                <input id="trialsRange" type="range" min="10" max="60" step="5" value="20" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Stimulus Window</span>
+                  <span id="durationVal" class="font-mono tabular-nums font-medium">3.5 s</span>
+                </div>
+                <input id="durationRange" type="range" min="1000" max="6000" step="250" value="3500" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Contrast / Luminance</span>
+                  <span id="contrastVal" class="font-mono tabular-nums font-medium">100%</span>
+                </div>
+                <input id="contrastRange" type="range" min="25" max="100" step="5" value="100" class="w-full" />
+              </div>
+
+              <div class="flex flex-col justify-center gap-1.5 pt-1">
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="audioToggle" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+                  <span>Audio cues (onset &amp; hit/guess tones)</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="feedbackToggle" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5" />
+                  <span>Show immediate trial feedback</span>
+                </label>
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="guideToggle" type="checkbox" class="accent-[var(--primary)] w-3.5 h-3.5" />
+                  <span>Show faint quadrant guide lines</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- ===================== VIEW 2: ACTIVE SESSION ===================== -->
+    <main id="viewSession" class="hidden space-y-3">
+      <div id="canvasShell" class="canvas-shell bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+
+        <!-- Compact Session HUD -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--border)] bg-[var(--card)]">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span id="hudModeBadge" class="font-semibold px-2 py-0.5 rounded bg-[var(--accent)]">Tapping</span>
+            <span id="hudFieldBadge" class="text-[var(--muted-foreground)]">Left Hemianopsia</span>
+            <span class="font-mono tabular-nums"><strong id="hudTrial">0</strong> / <span id="hudTotal">20</span></span>
+            <span class="font-mono tabular-nums text-[var(--muted-foreground)]">Score: <strong id="hudScore" class="text-[var(--foreground)]">—</strong></span>
+            <span class="hidden sm:inline font-mono tabular-nums text-[var(--muted-foreground)]">Avg RT: <strong id="hudRt" class="text-[var(--foreground)]">—</strong></span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnToggleAudioHud" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer" title="Toggle Audio">Sound: On</button>
+            <button id="btnPause" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Pause</button>
+            <button id="btnFullscreen" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Fullscreen</button>
+            <button id="btnEndSession" type="button" class="px-2.5 py-1 rounded-md bg-[var(--error)] text-white text-xs font-medium hover:opacity-90 cursor-pointer">End</button>
+          </div>
+        </div>
+
+        <!-- Progress Strip -->
+        <div class="w-full h-1 bg-[var(--border)]">
+          <div id="sessionProgress" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%;"></div>
+        </div>
+
+        <!-- Interactive Stimulus Canvas -->
+        <div id="canvasStage" class="relative w-full flex-1 min-h-[380px] sm:min-h-[480px] lg:min-h-[540px] touch-none">
+          <canvas id="stimCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+          <!-- Floating Feedback Toast (non-blocking) -->
+          <div id="trialToast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 hidden"></div>
+
+          <!-- Pause / Ready Overlay -->
+          <div id="stageOverlay" class="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
+            <div class="max-w-sm w-full bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-xl p-5 text-center space-y-3 shadow-lg">
+              <h3 id="overlayTitle" class="text-base font-semibold">Ready to Begin</h3>
+              <p id="overlayDesc" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Keep your eyes centered on the fixation cross (+). Targets will appear inside your selected blind field.
+              </p>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <button id="btnOverlayResume" type="button" class="px-5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-95 cursor-pointer">Begin Session</button>
+                <button id="btnOverlayConfig" type="button" class="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar (Context-aware for Orientation Mode or Fixation-Lock Tapping) -->
+        <div id="sessionResponseBar" class="px-3 sm:px-4 py-3 border-t border-[var(--border)] bg-[var(--card)]">
+
+          <!-- Orientation Guess Buttons -->
+          <div id="orientationControls" class="hidden grid grid-cols-2 gap-3 max-w-xl mx-auto">
+            <button id="btnGuessVertical" type="button" class="py-3.5 px-4 rounded-xl border-2 border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--accent)] active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-3">
+              <span class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center shrink-0">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+              </span>
+              <div class="text-left">
+                <div class="text-sm font-semibold leading-tight">Vertical</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Key: V or ↑</div>
+              </div>
+            </button>
+
+            <button id="btnGuessHorizontal" type="button" class="py-3.5 px-4 rounded-xl border-2 border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--accent)] active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-3">
+              <span class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center shrink-0">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"></line></svg>
+              </span>
+              <div class="text-left">
+                <div class="text-sm font-semibold leading-tight">Horizontal</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Key: H or →</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Fixation-Lock Detection Button -->
+          <div id="fixationTapControls" class="hidden max-w-md mx-auto">
+            <button id="btnSawTarget" type="button" class="w-full py-3.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition cursor-pointer">
+              I Detected a Target (Spacebar)
+            </button>
+          </div>
+
+          <!-- Direct Tap Hint -->
+          <div id="directTapHint" class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <span>Fixate on the central <strong>+</strong> cross and tap/click any target you perceive in the blind field.</span>
+            <span class="font-mono">P: Pause · Esc: Exit Fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== VIEW 3: SESSION RESULTS ===================== -->
+    <main id="viewResults" class="hidden space-y-5">
+      <div id="resultsEmpty" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center space-y-2">
+        <p class="text-sm font-medium">No session completed yet</p>
+        <p class="text-xs text-[var(--muted-foreground)]">Complete a Tapping or Orientation session to inspect your visual field response map and breakdown.</p>
+        <button id="btnResultsToSetup" type="button" class="mt-2 px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Configure a Session</button>
+      </div>
+
+      <div id="resultsContent" class="hidden space-y-5">
+        <!-- Summary KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]" id="resPrimaryLabel">Detection Rate</div>
+            <div id="resPrimaryVal" class="text-2xl font-bold font-mono tabular-nums mt-1">—</div>
+            <div id="resPrimarySub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Average Reaction Time</div>
+            <div id="resRtVal" class="text-2xl font-bold font-mono tabular-nums mt-1">—</div>
+            <div id="resRtSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">On correct responses</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Flickering vs. Steady</div>
+            <div id="resFlickerVal" class="text-lg font-bold font-mono tabular-nums mt-1.5">—</div>
+            <div id="resFlickerSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Hit / accuracy split</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+            <div class="text-xs text-[var(--muted-foreground)]">Session Profile</div>
+            <div id="resProfileVal" class="text-sm font-semibold mt-1.5 leading-snug">—</div>
+            <div id="resProfileSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</div>
+          </div>
+        </div>
+
+        <!-- Spatial Visual Field Map + Breakdown -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Spatial Response Map</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Exact stimulus positions relative to central fixation (+)</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#22c55e;"></span>Hit / Correct</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#ef4444;"></span>Miss / Incorrect</span>
+              </div>
+            </div>
+            <div class="w-full aspect-[16/10] rounded-lg overflow-hidden border border-[var(--border)]">
+              <canvas id="resultsMapCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </section>
+
+          <section class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-4">
+              <h2 class="text-sm font-semibold">Performance Breakdown</h2>
+              <div id="breakdownContainer" class="space-y-3 text-xs"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-3 border-t border-[var(--border)]">
+              <button id="btnRunAgain" type="button" class="flex-1 py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Run Again</button>
+              <button id="btnExportCsv" type="button" class="py-2 px-3 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Export CSV</button>
+              <button id="btnBackSetup" type="button" class="py-2 px-3 rounded-lg border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Adjust Settings</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== VIEW 4: SESSION HISTORY ===================== -->
+    <main id="viewHistory" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">Saved Sessions</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Stored locally in this browser to track progress over time</p>
+          </div>
+          <button id="btnClearHistory" type="button" class="px-3 py-1.5 rounded-md border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Clear History</button>
+        </div>
+        <div id="historyList" class="space-y-2"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // CONSTANTS & CLINICAL DEFINITIONS
+      // =========================================================
+      const STORAGE_KEY = 'vf_stimulator_history_v1';
+
+      const FIELD_LABELS = {
+        'left-hemi': 'Left Hemianopsia',
+        'right-hemi': 'Right Hemianopsia',
+        'upper-left': 'Upper-Left Quadrantanopsia',
+        'upper-right': 'Upper-Right Quadrantanopsia',
+        'lower-left': 'Lower-Left Quadrantanopsia',
+        'lower-right': 'Lower-Right Quadrantanopsia'
+      };
+
+      const ZONE_LABELS = {
+        'full': 'Full Blind Field',
+        'border': 'Border / Transition Zone',
+        'periphery': 'Deep Periphery'
+      };
+
+      const COLOR_PALETTE = {
+        white:  { name: 'White',  hex: '#ffffff', onLight: '#111827', inv: '#111827' },
+        yellow: { name: 'Yellow', hex: '#facc15', onLight: '#b45309', inv: '#1e3a8a' },
+        red:    { name: 'Red',    hex: '#ef4444', onLight: '#dc2626', inv: '#06b6d4' },
+        cyan:   { name: 'Cyan',   hex: '#38bdf8', onLight: '#0284c7', inv: '#f97316' },
+        green:  { name: 'Green',  hex: '#4ade80', onLight: '#15803d', inv: '#c026d3' }
+      };
+      const COLOR_KEYS = Object.keys(COLOR_PALETTE);
+      const SHAPE_KEYS = ['circle', 'ring', 'checker', 'star'];
+      const LINE_KEYS = ['bar', 'double', 'grating'];
+
+      const CANVAS_THEMES = {
+        dark:  { bg: '#07090d', grid: 'rgba(255,255,255,0.10)', fix: '#f8fafc', fixRing: 'rgba(248,250,252,0.28)', label: 'Darkroom' },
+        gray:  { bg: '#5a6069', grid: 'rgba(255,255,255,0.16)', fix: '#ffffff', fixRing: 'rgba(255,255,255,0.35)', label: 'Mid-Gray' },
+        light: { bg: '#f1f5f9', grid: 'rgba(15,23,42,0.12)',   fix: '#0f172a', fixRing: 'rgba(15,23,42,0.25)',   label: 'Light' }
+      };
+
+      // =========================================================
+      // APPLICATION STATE
+      // =========================================================
+      const config = {
+        field: 'left-hemi',
+        zone: 'full',
+        mode: 'tapping',          // 'tapping' | 'orientation'
+        shape: 'mixed',           // 'mixed' | 'circle' | 'ring' | 'checker' | 'star'
+        tapInput: 'direct',       // 'direct' | 'fixation'
+        lineStyle: 'bar',         // 'bar' | 'double' | 'grating' | 'mixed'
+        orientPos: 'variable',    // 'variable' | 'fixed'
+        orientHold: 'until',      // 'until' | 'timed'
+        color: 'mixed',           // 'mixed' | colorKey
+        flickerMode: 'mixed',     // 'off' | 'mixed' | 'always'
+        flickerHz: 6,
+        flickerStyle: 'pulse',    // 'pulse' | 'reverse' | 'sine'
+        sizeMode: 'variable',     // 'variable' | 'small' | 'medium' | 'large'
+        canvasBg: 'dark',         // 'dark' | 'gray' | 'light'
+        trials: 20,
+        durationMs: 3500,
+        contrast: 100,
+        audio: true,
+        feedback: true,
+        guides: false
+      };
+
+      let session = null;
+      let lastCompletedSession = null;
+      let animFrameId = null;
+      let itiTimer = null;
+      let trialTimeoutTimer = null;
+      let flashHideTimer = null;
+      let audioCtx = null;
+
+      // =========================================================
+      // DOM REFERENCES
+      // =========================================================
+      const $ = (id) => document.getElementById(id);
+
+      const views = {
+        setup: $('viewSetup'),
+        session: $('viewSession'),
+        results: $('viewResults'),
+        history: $('viewHistory')
+      };
+      const navBtns = {
+        setup: $('navSetup'),
+        session: $('navSession'),
+        results: $('navResults'),
+        history: $('navHistory')
+      };
+
+      const fieldPreviewCanvas = $('fieldPreviewCanvas');
+      const stimCanvas = $('stimCanvas');
+      const resultsMapCanvas = $('resultsMapCanvas');
+
+      // =========================================================
+      // WEB AUDIO SYNTHESIZER (ZERO EXTERNAL ASSETS)
+      // =========================================================
+      function ensureAudio() {
+        if (!config.audio) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(type) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'onset') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.06, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'hit') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } else if (type === 'miss') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'done') {
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(ctx.destination);
+            const t = now + i * 0.09;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+            o.start(t);
+            o.stop(t + 0.25);
+          });
+        }
+      }
+
+      // =========================================================
+      // NAVIGATION
+      // =========================================================
+      function switchView(name) {
+        Object.entries(views).forEach(([k, el]) => {
+          el.classList.toggle('hidden', k !== name);
+          navBtns[k].setAttribute('aria-pressed', k === name ? 'true' : 'false');
+        });
+        if (name === 'setup') {
+          requestAnimationFrame(drawFieldPreview);
+        } else if (name === 'session') {
+          resizeStimCanvas();
+          if (!session) {
+            prepareSession(false);
+          }
+          startRenderLoop();
+        } else if (name === 'results') {
+          renderResults();
+        } else if (name === 'history') {
+          renderHistory();
+        }
+      }
+
+      // =========================================================
+      // CANVAS HELPER: DPR SCALING
+      // =========================================================
+      function syncCanvasDpr(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      }
+
+      function resizeStimCanvas() {
+        syncCanvasDpr(stimCanvas);
+      }
+
+      // =========================================================
+      // BLIND FIELD GEOMETRY (NORMALIZED [-1, 1] FROM FIXATION)
+      // =========================================================
+      function getZoneBounds(field, zone) {
+        // Normalized bounds in half-width (x) and half-height (y)
+        // Margin keeps stimuli clear of the central fixation cross and screen edges.
+        let minR = 0.17, maxR = 0.86;
+        if (zone === 'border') {
+          minR = 0.14;
+          maxR = 0.44;
+        } else if (zone === 'periphery') {
+          minR = 0.48;
+          maxR = 0.88;
+        }
+
+        const isLeft = field === 'left-hemi' || field === 'upper-left' || field === 'lower-left';
+        const isRight = field === 'right-hemi' || field === 'upper-right' || field === 'lower-right';
+        const isUpper = field === 'upper-left' || field === 'upper-right';
+        const isLower = field === 'lower-left' || field === 'lower-right';
+        const isHemi = field === 'left-hemi' || field === 'right-hemi';
+
+        let xMin, xMax, yMin, yMax;
+        if (isLeft) {
+          xMin = -maxR;
+          xMax = -minR;
+        } else {
+          xMin = minR;
+          xMax = maxR;
+        }
+
+        if (isHemi) {
+          yMin = -0.78;
+          yMax = 0.78;
+        } else if (isUpper) {
+          yMin = -maxR;
+          yMax = -minR;
+        } else {
+          yMin = minR;
+          yMax = maxR;
+        }
+
+        return { xMin, xMax, yMin, yMax, isLeft, isRight, isUpper, isLower, isHemi };
+      }
+
+      function sampleStimulusPosition(field, zone) {
+        const b = getZoneBounds(field, zone);
+        const nx = b.xMin + Math.random() * (b.xMax - b.xMin);
+        const ny = b.yMin + Math.random() * (b.yMax - b.yMin);
+        return { nx, ny };
+      }
+
+      // =========================================================
+      // SETUP PREVIEW CANVAS
+      // =========================================================
+      function drawFieldPreview() {
+        const info = syncCanvasDpr(fieldPreviewCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const theme = CANVAS_THEMES[config.canvasBg];
+
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const hw = w / 2;
+        const hh = h / 2;
+
+        // Draw subtle quadrant axes
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+        ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw shaded stimulation zone
+        const b = getZoneBounds(config.field, config.zone);
+        const rx = cx + b.xMin * hw;
+        const ry = cy + b.yMin * hh;
+        const rw = (b.xMax - b.xMin) * hw;
+        const rh = (b.yMax - b.yMin) * hh;
+
+        const accentFill = config.canvasBg === 'light' ? 'rgba(37, 99, 235, 0.16)' : 'rgba(56, 189, 248, 0.18)';
+        const accentStroke = config.canvasBg === 'light' ? 'rgba(37, 99, 235, 0.55)' : 'rgba(56, 189, 248, 0.65)';
+        ctx.fillStyle = accentFill;
+        ctx.strokeStyle = accentStroke;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Draw 3 illustrative mini-targets inside the active blind zone
+        const samplePts = [
+          { fx: 0.28, fy: 0.30, c: 'yellow', orient: 'vertical' },
+          { fx: 0.68, fy: 0.52, c: 'cyan',   orient: 'horizontal' },
+          { fx: 0.42, fy: 0.74, c: 'red',    orient: 'vertical' }
+        ];
+        samplePts.forEach((pt, idx) => {
+          const px = rx + pt.fx * rw;
+          const py = ry + pt.fy * rh;
+          const colKey = config.color === 'mixed' ? pt.c : config.color;
+          const col = getStimColorHex(colKey);
+          if (config.mode === 'orientation') {
+            drawOrientationStimulus(ctx, px, py, 16, pt.orient, config.lineStyle === 'mixed' ? LINE_KEYS[idx % 3] : config.lineStyle, col, COLOR_PALETTE[colKey].inv, 0.9, false);
+          } else {
+            const shape = config.shape === 'mixed' ? SHAPE_KEYS[idx % SHAPE_KEYS.length] : config.shape;
+            drawTargetStimulus(ctx, px, py, 9, shape, col, COLOR_PALETTE[colKey].inv, 0.9, false);
+          }
+        });
+
+        // Fixation cross
+        drawFixationCross(ctx, cx, cy, theme, 9);
+      }
+
+      // =========================================================
+      // STIMULUS RENDERING PRIMITIVES
+      // =========================================================
+      function getStimColorHex(colorKey) {
+        const entry = COLOR_PALETTE[colorKey] || COLOR_PALETTE.white;
+        return config.canvasBg === 'light' ? entry.onLight : entry.hex;
+      }
+
+      function drawFixationCross(ctx, cx, cy, theme, arm = 12) {
+        ctx.save();
+        ctx.strokeStyle = theme.fixRing;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, arm + 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.fix;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - arm, cy);
+        ctx.lineTo(cx + arm, cy);
+        ctx.moveTo(cx, cy - arm);
+        ctx.lineTo(cx, cy + arm);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTargetStimulus(ctx, x, y, radius, shape, fgColor, invColor, alpha, reversed) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        const primary = reversed ? invColor : fgColor;
+        const secondary = reversed ? fgColor : invColor;
+
+        if (shape === 'circle') {
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (shape === 'ring') {
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = secondary;
+          ctx.beginPath();
+          ctx.arc(x, y, radius * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          ctx.arc(x, y, radius * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (shape === 'checker') {
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.clip();
+          const cells = 4;
+          const step = (radius * 2) / cells;
+          for (let r = 0; r < cells; r++) {
+            for (let c = 0; c < cells; c++) {
+              const even = (r + c) % 2 === 0;
+              ctx.fillStyle = even ? primary : secondary;
+              ctx.fillRect(x - radius + c * step, y - radius + r * step, step + 0.5, step + 0.5);
+            }
+          }
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x, y, radius - 1, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (shape === 'star') {
+          const spikes = 8;
+          const innerR = radius * 0.45;
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          for (let i = 0; i < spikes * 2; i++) {
+            const rad = i % 2 === 0 ? radius : innerR;
+            const ang = (i * Math.PI) / spikes - Math.PI / 2;
+            const px = x + Math.cos(ang) * rad;
+            const py = y + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawOrientationStimulus(ctx, x, y, halfLen, orientation, style, fgColor, invColor, alpha, reversed) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.translate(x, y);
+        if (orientation === 'horizontal') {
+          ctx.rotate(Math.PI / 2);
+        }
+        // Now draw vertically in local coordinates!
+        const primary = reversed ? invColor : fgColor;
+        const secondary = reversed ? fgColor : invColor;
+        const thickness = Math.max(5, halfLen * 0.24);
+
+        if (style === 'bar') {
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = thickness;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, -halfLen);
+          ctx.lineTo(0, halfLen);
+          ctx.stroke();
+        } else if (style === 'double') {
+          const offset = thickness * 0.95;
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = Math.max(4, thickness * 0.72);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-offset, -halfLen);
+          ctx.lineTo(-offset, halfLen);
+          ctx.moveTo(offset, -halfLen);
+          ctx.lineTo(offset, halfLen);
+          ctx.stroke();
+        } else if (style === 'grating') {
+          // Circular aperture filled with parallel vertical bars (true orientation discrimination)
+          ctx.beginPath();
+          ctx.arc(0, 0, halfLen, 0, Math.PI * 2);
+          ctx.clip();
+          const stripes = 7;
+          const stripeW = (halfLen * 2) / stripes;
+          for (let i = 0; i < stripes; i++) {
+            ctx.fillStyle = i % 2 === 0 ? primary : secondary;
+            ctx.fillRect(-halfLen + i * stripeW, -halfLen, stripeW + 0.5, halfLen * 2);
+          }
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, halfLen - 1, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // =========================================================
+      // SESSION ENGINE
+      // =========================================================
+      function clearTimers() {
+        if (itiTimer) { clearTimeout(itiTimer); itiTimer = null; }
+        if (trialTimeoutTimer) { clearTimeout(trialTimeoutTimer); trialTimeoutTimer = null; }
+        if (flashHideTimer) { clearTimeout(flashHideTimer); flashHideTimer = null; }
+      }
+
+      function computeSizeRadius(w, h) {
+        const base = Math.min(w, h);
+        const scales = { small: 0.042, medium: 0.068, large: 0.098 };
+        let key = config.sizeMode;
+        if (key === 'variable') {
+          const arr = ['small', 'medium', 'large'];
+          key = arr[Math.floor(Math.random() * arr.length)];
+        }
+        const r = Math.max(16, Math.min(72, base * scales[key]));
+        return { radius: r, sizeLabel: key };
+      }
+
+      function prepareSession(autoStart) {
+        clearTimers();
+        session = {
+          id: Date.now(),
+          startedAt: new Date().toISOString(),
+          config: { ...config },
+          state: 'ready', // 'ready' | 'iti' | 'active' | 'paused' | 'finished'
+          trialIndex: 0,
+          currentTrial: null,
+          results: [],
+          ripples: []
+        };
+
+        updateSessionChrome();
+        updateHud();
+
+        if (autoStart) {
+          hideOverlay();
+          scheduleNextTrial(450);
+        } else {
+          showOverlay(
+            'Ready to Begin',
+            config.mode === 'orientation'
+              ? 'Fixate on the center cross (+). A line will appear in your blind field oriented either Vertical (|) or Horizontal (—). Guess its orientation using the buttons below or keys V / H.'
+              : config.tapInput === 'fixation'
+                ? 'Keep your eyes locked on the center cross (+). Press Spacebar or tap the button below the instant you perceive a target in your blind field.'
+                : 'Fixate on the center cross (+). Tap or click directly on each target that appears in your blind field.'
+          );
+          $('btnOverlayResume').textContent = 'Begin Session';
+        }
+      }
+
+      function updateSessionChrome() {
+        $('hudModeBadge').textContent = config.mode === 'orientation' ? 'Orientation (| / —)' : 'Tapping Mode';
+        $('hudFieldBadge').textContent = FIELD_LABELS[config.field];
+        $('hudTotal').textContent = String(config.trials);
+        $('btnToggleAudioHud').textContent = `Sound: ${config.audio ? 'On' : 'Off'}`;
+
+        const orientCtrl = $('orientationControls');
+        const fixCtrl = $('fixationTapControls');
+        const directHint = $('directTapHint');
+
+        orientCtrl.classList.add('hidden');
+        fixCtrl.classList.add('hidden');
+        directHint.classList.add('hidden');
+
+        if (config.mode === 'orientation') {
+          orientCtrl.classList.remove('hidden');
+        } else if (config.tapInput === 'fixation') {
+          fixCtrl.classList.remove('hidden');
+        } else {
+          directHint.classList.remove('hidden');
+        }
+      }
+
+      function updateHud() {
+        if (!session) return;
+        const completed = session.results.length;
+        const total = session.config.trials;
+        $('hudTrial').textContent = String(Math.min(session.trialIndex, total));
+        $('sessionProgress').style.width = `${(completed / total) * 100}%`;
+
+        const scored = session.results.filter(r => !r.isCatch);
+        if (scored.length === 0) {
+          $('hudScore').textContent = '—';
+          $('hudRt').textContent = '—';
+        } else {
+          const hits = scored.filter(r => r.correct).length;
+          const pct = Math.round((hits / scored.length) * 100);
+          $('hudScore').textContent = `${hits}/${scored.length} (${pct}%)`;
+          const rts = scored.filter(r => r.correct && r.rtMs != null).map(r => r.rtMs);
+          if (rts.length > 0) {
+            const avg = Math.round(rts.reduce((a, b) => a + b, 0) / rts.length);
+            $('hudRt').textContent = `${avg} ms`;
+          } else {
+            $('hudRt').textContent = '—';
+          }
+        }
+      }
+
+      function showOverlay(title, desc) {
+        $('overlayTitle').textContent = title;
+        $('overlayDesc').textContent = desc;
+        $('stageOverlay').classList.remove('hidden');
+      }
+
+      function hideOverlay() {
+        $('stageOverlay').classList.add('hidden');
+      }
+
+      function showFeedbackToast(text, kind) {
+        if (!config.feedback) return;
+        const el = $('trialToast');
+        el.className = 'pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow feedback-pop';
+        if (kind === 'hit') {
+          el.style.background = '#16a34a';
+          el.style.color = '#ffffff';
+        } else if (kind === 'miss') {
+          el.style.background = '#dc2626';
+          el.style.color = '#ffffff';
+        } else {
+          el.style.background = '#334155';
+          el.style.color = '#ffffff';
+        }
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      function scheduleNextTrial(delayMs) {
+        clearTimers();
+        if (!session || session.state === 'paused' || session.state === 'finished') return;
+
+        if (session.results.length >= session.config.trials) {
+          finishSession();
+          return;
+        }
+
+        session.state = 'iti';
+        session.currentTrial = null;
+        const wait = delayMs != null ? delayMs : (650 + Math.random() * 550);
+        itiTimer = setTimeout(launchTrial, wait);
+      }
+
+      function launchTrial() {
+        if (!session || session.state === 'paused' || session.state === 'finished') return;
+
+        const rect = stimCanvas.getBoundingClientRect();
+        const w = rect.width || 800;
+        const h = rect.height || 500;
+
+        session.trialIndex = session.results.length + 1;
+        let pos;
+        if (session.config.mode === 'orientation' && session.config.orientPos === 'fixed') {
+          const b = getZoneBounds(session.config.field, session.config.zone);
+          pos = { nx: (b.xMin + b.xMax) / 2, ny: (b.yMin + b.yMax) / 2 };
+        } else {
+          pos = sampleStimulusPosition(session.config.field, session.config.zone);
+        }
+        const colorKey = session.config.color === 'mixed'
+          ? COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)]
+          : session.config.color;
+
+        const flickering = session.config.flickerMode === 'always'
+          ? true
+          : session.config.flickerMode === 'off'
+            ? false
+            : Math.random() < 0.55;
+
+        const { radius, sizeLabel } = computeSizeRadius(w, h);
+        const shape = session.config.shape === 'mixed'
+          ? SHAPE_KEYS[Math.floor(Math.random() * SHAPE_KEYS.length)]
+          : session.config.shape;
+
+        const lineStyle = session.config.lineStyle === 'mixed'
+          ? LINE_KEYS[Math.floor(Math.random() * LINE_KEYS.length)]
+          : session.config.lineStyle;
+
+        const orientation = Math.random() < 0.5 ? 'vertical' : 'horizontal';
+
+        // In fixation-lock tapping mode, include ~15% blank catch trials to check false alarms
+        const isCatch = session.config.mode === 'tapping'
+          && session.config.tapInput === 'fixation'
+          && session.trialIndex > 2
+          && Math.random() < 0.15;
+
+        const trial = {
+          index: session.trialIndex,
+          nx: pos.nx,
+          ny: pos.ny,
+          radius,
+          halfLen: Math.max(28, radius * 1.45),
+          sizeLabel,
+          colorKey,
+          flickering,
+          flickerHz: session.config.flickerHz,
+          flickerStyle: session.config.flickerStyle,
+          shape,
+          lineStyle,
+          orientation,
+          isCatch,
+          startedAt: performance.now(),
+          visible: true
+        };
+
+        session.currentTrial = trial;
+        session.state = 'active';
+        updateHud();
+        playTone('onset');
+
+        if (session.config.mode === 'tapping') {
+          trialTimeoutTimer = setTimeout(() => {
+            if (!session || session.state !== 'active' || session.currentTrial !== trial) return;
+            if (trial.isCatch) {
+              recordTrialOutcome(true, null, 'Correct rejection');
+            } else {
+              recordTrialOutcome(false, null, 'Missed');
+            }
+          }, session.config.durationMs);
+        } else if (session.config.mode === 'orientation' && session.config.orientHold === 'timed') {
+          // Hide the line after the stimulus window, but still wait for the patient's forced-choice guess!
+          flashHideTimer = setTimeout(() => {
+            if (session && session.currentTrial === trial) {
+              trial.visible = false;
+            }
+          }, session.config.durationMs);
+        }
+      }
+
+      function recordTrialOutcome(correct, rtMs, note, extra = {}) {
+        if (!session || !session.currentTrial) return;
+        clearTimers();
+        const t = session.currentTrial;
+
+        session.results.push({
+          index: t.index,
+          nx: t.nx,
+          ny: t.ny,
+          colorKey: t.colorKey,
+          flickering: t.flickering,
+          flickerHz: t.flickering ? t.flickerHz : 0,
+          shape: session.config.mode === 'tapping' ? t.shape : t.lineStyle,
+          sizeLabel: t.sizeLabel,
+          orientation: session.config.mode === 'orientation' ? t.orientation : null,
+          guess: extra.guess || null,
+          isCatch: t.isCatch,
+          correct,
+          rtMs: rtMs != null ? Math.round(rtMs) : null,
+          note
+        });
+
+        session.currentTrial = null;
+        updateHud();
+
+        if (correct) {
+          playTone('hit');
+          showFeedbackToast(rtMs != null ? `${note} · ${Math.round(rtMs)} ms` : note, 'hit');
+        } else {
+          playTone('miss');
+          showFeedbackToast(note, 'miss');
+        }
+
+        if (session.results.length >= session.config.trials) {
+          itiTimer = setTimeout(finishSession, 550);
+        } else {
+          scheduleNextTrial();
+        }
+      }
+
+      function handleCanvasPointerDown(ev) {
+        if (!session || session.state !== 'active' || !session.currentTrial) return;
+        if (session.config.mode !== 'tapping') return;
+
+        const rect = stimCanvas.getBoundingClientRect();
+        const px = ev.clientX - rect.left;
+        const py = ev.clientY - rect.top;
+        const trial = session.currentTrial;
+        const rt = performance.now() - trial.startedAt;
+
+        if (session.config.tapInput === 'fixation') {
+          handleFixationDetection();
+          return;
+        }
+
+        // Direct tap: compute distance to target center with generous accessibility tolerance
+        const tx = rect.width / 2 + trial.nx * (rect.width / 2);
+        const ty = rect.height / 2 + trial.ny * (rect.height / 2);
+        const dist = Math.hypot(px - tx, py - ty);
+        const hitRadius = Math.max(trial.radius * 1.65, 44);
+
+        session.ripples.push({
+          x: px, y: py,
+          start: performance.now(),
+          hit: dist <= hitRadius
+        });
+
+        if (dist <= hitRadius) {
+          recordTrialOutcome(true, rt, 'Target Hit');
+        } else {
+          // Off-target tap: gentle visual ripple; keep trial alive briefly or count?
+          // Show subtle prompt without unfairly penalizing accidental screen touches far away,
+          // unless they tap repeatedly — let's log subtle feedback and allow retry within window.
+          showFeedbackToast('Off target — try tapping the stimulus', 'info');
+        }
+      }
+
+      function handleFixationDetection() {
+        if (!session || session.state !== 'active' || !session.currentTrial) return;
+        if (session.config.mode !== 'tapping') return;
+        const trial = session.currentTrial;
+        const rt = performance.now() - trial.startedAt;
+
+        if (trial.isCatch) {
+          recordTrialOutcome(false, rt, 'False alarm (blank trial)');
+        } else {
+          recordTrialOutcome(true, rt, 'Detected');
+        }
+      }
+
+      function handleOrientationGuess(guess) {
+        if (!session || session.state !== 'active' || !session.currentTrial) return;
+        if (session.config.mode !== 'orientation') return;
+        const trial = session.currentTrial;
+        const rt = performance.now() - trial.startedAt;
+        const correct = guess === trial.orientation;
+        const label = trial.orientation === 'vertical' ? 'Vertical (|)' : 'Horizontal (—)';
+        recordTrialOutcome(
+          correct,
+          rt,
+          correct ? `Correct · ${label}` : `Was ${label}`,
+          { guess }
+        );
+      }
+
+      function togglePause() {
+        if (!session || session.state === 'finished') return;
+        if (session.state === 'paused') {
+          hideOverlay();
+          $('btnPause').textContent = 'Pause';
+          scheduleNextTrial(400);
+        } else if (session.state === 'ready') {
+          hideOverlay();
+          $('btnPause').textContent = 'Pause';
+          scheduleNextTrial(400);
+        } else {
+          clearTimers();
+          session.state = 'paused';
+          session.currentTrial = null;
+          $('btnPause').textContent = 'Resume';
+          $('btnOverlayResume').textContent = 'Resume Session';
+          showOverlay('Session Paused', 'Take a brief rest for your eyes. Resume whenever you are ready.');
+        }
+      }
+
+      function finishSession() {
+        clearTimers();
+        if (!session) return;
+        session.state = 'finished';
+        session.currentTrial = null;
+        session.completedAt = new Date().toISOString();
+
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+
+        if (session.results.length > 0) {
+          lastCompletedSession = computeSessionSummary(session);
+          saveToHistory(lastCompletedSession);
+          playTone('done');
+        }
+
+        session = null;
+        stopRenderLoop();
+        switchView('results');
+      }
+
+      // =========================================================
+      // ANIMATION / RENDER LOOP FOR STIMULUS CANVAS
+      // =========================================================
+      function startRenderLoop() {
+        if (animFrameId) return;
+        const frame = (now) => {
+          renderStimCanvas(now);
+          animFrameId = requestAnimationFrame(frame);
+        };
+        animFrameId = requestAnimationFrame(frame);
+      }
+
+      function stopRenderLoop() {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+      }
+
+      function renderStimCanvas(now) {
+        const info = syncCanvasDpr(stimCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const theme = CANVAS_THEMES[config.canvasBg];
+
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+
+        // Optional faint quadrant guides
+        if (config.guides) {
+          ctx.save();
+          ctx.strokeStyle = theme.grid;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([5, 6]);
+          ctx.beginPath();
+          ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+          ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw active stimulus
+        if (session && session.state === 'active' && session.currentTrial) {
+          const t = session.currentTrial;
+          if (!t.isCatch && t.visible) {
+            const x = cx + t.nx * (w / 2);
+            const y = cy + t.ny * (h / 2);
+            const baseAlpha = session.config.contrast / 100;
+
+            let alpha = baseAlpha;
+            let reversed = false;
+
+            if (t.flickering) {
+              const elapsedSec = (now - t.startedAt) / 1000;
+              const phase = (elapsedSec * t.flickerHz) % 1;
+              if (t.flickerStyle === 'pulse') {
+                alpha = phase < 0.5 ? baseAlpha : 0.04;
+              } else if (t.flickerStyle === 'reverse') {
+                reversed = phase >= 0.5;
+                alpha = baseAlpha;
+              } else if (t.flickerStyle === 'sine') {
+                const wave = 0.5 + 0.5 * Math.cos(elapsedSec * t.flickerHz * Math.PI * 2);
+                alpha = baseAlpha * (0.12 + 0.88 * wave);
+              }
+            }
+
+            const fgHex = getStimColorHex(t.colorKey);
+            const invHex = COLOR_PALETTE[t.colorKey].inv;
+
+            if (session.config.mode === 'orientation') {
+              drawOrientationStimulus(ctx, x, y, t.halfLen, t.orientation, t.lineStyle, fgHex, invHex, alpha, reversed);
+            } else {
+              drawTargetStimulus(ctx, x, y, t.radius, t.shape, fgHex, invHex, alpha, reversed);
+            }
+          }
+        }
+
+        // Draw tap ripples
+        if (session && session.ripples.length > 0) {
+          session.ripples = session.ripples.filter(r => now - r.start < 420);
+          session.ripples.forEach(r => {
+            const prog = (now - r.start) / 420;
+            ctx.save();
+            ctx.strokeStyle = r.hit ? '#22c55e' : '#94a3b8';
+            ctx.globalAlpha = 1 - prog;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 10 + prog * 36, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        // Always draw fixation cross on top
+        drawFixationCross(ctx, cx, cy, theme, 12);
+      }
+
+      // =========================================================
+      // ANALYTICS, SUMMARY & HISTORY
+      // =========================================================
+      function computeSessionSummary(raw) {
+        const scored = raw.results.filter(r => !r.isCatch);
+        const catches = raw.results.filter(r => r.isCatch);
+        const hits = scored.filter(r => r.correct).length;
+        const rate = scored.length ? Math.round((hits / scored.length) * 100) : 0;
+
+        const rts = scored.filter(r => r.correct && r.rtMs != null).map(r => r.rtMs);
+        const avgRt = rts.length ? Math.round(rts.reduce((a, b) => a + b, 0) / rts.length) : null;
+
+        const flickTrials = scored.filter(r => r.flickering);
+        const steadyTrials = scored.filter(r => !r.flickering);
+        const flickRate = flickTrials.length ? Math.round((flickTrials.filter(r => r.correct).length / flickTrials.length) * 100) : null;
+        const steadyRate = steadyTrials.length ? Math.round((steadyTrials.filter(r => r.correct).length / steadyTrials.length) * 100) : null;
+
+        // By color
+        const byColor = {};
+        scored.forEach(r => {
+          if (!byColor[r.colorKey]) byColor[r.colorKey] = { total: 0, correct: 0 };
+          byColor[r.colorKey].total++;
+          if (r.correct) byColor[r.colorKey].correct++;
+        });
+
+        // Orientation breakdown if applicable
+        const byOrient = { vertical: { total: 0, correct: 0 }, horizontal: { total: 0, correct: 0 } };
+        if (raw.config.mode === 'orientation') {
+          scored.forEach(r => {
+            if (r.orientation && byOrient[r.orientation]) {
+              byOrient[r.orientation].total++;
+              if (r.correct) byOrient[r.orientation].correct++;
+            }
+          });
+        }
+
+        return {
+          id: raw.id,
+          completedAt: raw.completedAt,
+          config: raw.config,
+          results: raw.results,
+          metrics: {
+            scoredCount: scored.length,
+            hits,
+            rate,
+            avgRt,
+            flickRate,
+            steadyRate,
+            catchCount: catches.length,
+            falseAlarms: catches.filter(c => !c.correct).length,
+            byColor,
+            byOrient
+          }
+        };
+      }
+
+      function loadHistory() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveToHistory(summary) {
+        try {
+          const list = loadHistory();
+          list.unshift(summary);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 30)));
+          updateHistoryBadge();
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      function updateHistoryBadge() {
+        const count = loadHistory().length;
+        $('historyBadge').textContent = count > 0 ? `(${count})` : '';
+      }
+
+      function renderResults() {
+        if (!lastCompletedSession) {
+          const hist = loadHistory();
+          if (hist.length > 0) lastCompletedSession = hist[0];
+        }
+
+        if (!lastCompletedSession) {
+          $('resultsEmpty').classList.remove('hidden');
+          $('resultsContent').classList.add('hidden');
+          return;
+        }
+
+        $('resultsEmpty').classList.add('hidden');
+        $('resultsContent').classList.remove('hidden');
+
+        const s = lastCompletedSession;
+        const m = s.metrics;
+        const isOrient = s.config.mode === 'orientation';
+
+        $('resPrimaryLabel').textContent = isOrient ? 'Orientation Accuracy' : 'Target Detection Rate';
+        $('resPrimaryVal').textContent = `${m.rate}%`;
+        let subText = `${m.hits} of ${m.scoredCount} trials`;
+        if (isOrient && m.scoredCount >= 10) {
+          // Simple binomial z-score above 50% chance
+          const z = (m.hits - m.scoredCount * 0.5) / Math.sqrt(m.scoredCount * 0.25);
+          subText += z >= 1.96 ? ' · Above chance (p < .05)' : ' · Chance baseline 50%';
+        } else if (m.catchCount > 0) {
+          subText += ` · ${m.falseAlarms}/${m.catchCount} false alarms`;
+        }
+        $('resPrimarySub').textContent = subText;
+
+        $('resRtVal').textContent = m.avgRt != null ? `${m.avgRt} ms` : '—';
+        $('resRtSub').textContent = m.avgRt != null ? 'Mean latency on hits' : 'No hits recorded';
+
+        if (m.flickRate != null && m.steadyRate != null) {
+          $('resFlickerVal').textContent = `${m.flickRate}% vs ${m.steadyRate}%`;
+          $('resFlickerSub').textContent = `Flicker (${s.config.flickerHz} Hz) vs Steady`;
+        } else if (m.flickRate != null) {
+          $('resFlickerVal').textContent = `${m.flickRate}%`;
+          $('resFlickerSub').textContent = `All flickering (${s.config.flickerHz} Hz)`;
+        } else {
+          $('resFlickerVal').textContent = `${m.steadyRate != null ? m.steadyRate : 0}%`;
+          $('resFlickerSub').textContent = 'Steady targets only';
+        }
+
+        $('resProfileVal').textContent = FIELD_LABELS[s.config.field];
+        $('resProfileSub').textContent = `${isOrient ? 'Orientation Mode' : 'Tapping Mode'} · ${ZONE_LABELS[s.config.zone]}`;
+
+        // Render Breakdown Bars
+        const bc = $('breakdownContainer');
+        bc.innerHTML = '';
+
+        const addSectionTitle = (txt) => {
+          const h = document.createElement('div');
+          h.className = 'font-semibold text-[var(--muted-foreground)] pt-1';
+          h.textContent = txt;
+          bc.appendChild(h);
+        };
+
+        const addBarRow = (label, correct, total, dotColor) => {
+          const pct = total ? Math.round((correct / total) * 100) : 0;
+          const row = document.createElement('div');
+          row.className = 'space-y-1';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1.5">
+                ${dotColor ? `<span class="w-2.5 h-2.5 rounded-full inline-block border border-black/20" style="background:${dotColor};"></span>` : ''}
+                <span>${label}</span>
+              </span>
+              <span class="font-mono tabular-nums">${correct}/${total} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--border)]">
+              <div class="h-full rounded-full bg-[var(--primary)]" style="width:${pct}%;"></div>
+            </div>
+          `;
+          bc.appendChild(row);
+        };
+
+        if (isOrient) {
+          addSectionTitle('By Line Orientation');
+          addBarRow('Vertical (|)', m.byOrient.vertical.correct, m.byOrient.vertical.total);
+          addBarRow('Horizontal (—)', m.byOrient.horizontal.correct, m.byOrient.horizontal.total);
+        }
+
+        addSectionTitle('By Target Color');
+        Object.entries(m.byColor).forEach(([k, v]) => {
+          const entry = COLOR_PALETTE[k] || COLOR_PALETTE.white;
+          addBarRow(entry.name, v.correct, v.total, entry.hex);
+        });
+
+        requestAnimationFrame(() => drawResultsMap(s));
+      }
+
+      function drawResultsMap(s) {
+        const info = syncCanvasDpr(resultsMapCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const theme = CANVAS_THEMES[s.config.canvasBg || 'dark'];
+
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const hw = w / 2;
+        const hh = h / 2;
+
+        // Quadrant grid
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+        ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Shaded target zone outline
+        const b = getZoneBounds(s.config.field, s.config.zone);
+        ctx.strokeStyle = s.config.canvasBg === 'light' ? 'rgba(37,99,235,0.4)' : 'rgba(56,189,248,0.4)';
+        ctx.lineWidth = 1.25;
+        ctx.strokeRect(cx + b.xMin * hw, cy + b.yMin * hh, (b.xMax - b.xMin) * hw, (b.yMax - b.yMin) * hh);
+
+        // Plot each trial outcome
+        s.results.filter(r => !r.isCatch).forEach(r => {
+          const px = cx + r.nx * hw;
+          const py = cy + r.ny * hh;
+
+          ctx.save();
+          if (r.orientation) {
+            ctx.strokeStyle = r.correct ? '#22c55e' : '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            if (r.orientation === 'vertical') {
+              ctx.moveTo(px, py - 8); ctx.lineTo(px, py + 8);
+            } else {
+              ctx.moveTo(px - 8, py); ctx.lineTo(px + 8, py);
+            }
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = r.correct ? 'rgba(34, 197, 94, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+            ctx.beginPath();
+            ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            if (r.flickering) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(px, py, 9.5, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        });
+
+        drawFixationCross(ctx, cx, cy, theme, 9);
+      }
+
+      function renderHistory() {
+        const list = loadHistory();
+        const container = $('historyList');
+        container.innerHTML = '';
+
+        if (list.length === 0) {
+          container.innerHTML = '<p class="text-xs text-[var(--muted-foreground)] py-4 text-center">No saved sessions yet. Complete a session to record your visual field progress.</p>';
+          return;
+        }
+
+        list.forEach((s) => {
+          const dt = new Date(s.completedAt);
+          const dateStr = dt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]';
+          row.innerHTML = `
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-xs font-semibold flex flex-wrap items-center gap-2">
+                <span>${FIELD_LABELS[s.config.field]}</span>
+                <span class="px-1.5 py-0.5 rounded bg-[var(--accent)] font-normal">${s.config.mode === 'orientation' ? 'Orientation' : 'Tapping'}</span>
+                <span class="text-[var(--muted-foreground)] font-normal">${dateStr}</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)]">
+                ${ZONE_LABELS[s.config.zone]} · ${s.metrics.hits}/${s.metrics.scoredCount} (${s.metrics.rate}%) · Avg RT: ${s.metrics.avgRt != null ? s.metrics.avgRt + ' ms' : '—'}
+              </div>
+            </div>
+            <button type="button" class="px-3 py-1.5 rounded-md border border-[var(--border)] text-xs font-medium hover:bg-[var(--accent)] cursor-pointer">Inspect Map</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            lastCompletedSession = s;
+            switchView('results');
+          });
+          container.appendChild(row);
+        });
+      }
+
+      function exportCsv() {
+        if (!lastCompletedSession) return;
+        const s = lastCompletedSession;
+        const header = ['trial', 'mode', 'field', 'zone', 'nx', 'ny', 'color', 'flickering', 'flicker_hz', 'shape_or_style', 'orientation', 'guess', 'correct', 'reaction_ms'];
+        const rows = s.results.map(r => [
+          r.index, s.config.mode, s.config.field, s.config.zone,
+          r.nx.toFixed(3), r.ny.toFixed(3), r.colorKey, r.flickering, r.flickerHz,
+          r.shape, r.orientation || '', r.guess || '', r.correct, r.rtMs != null ? r.rtMs : ''
+        ]);
+        const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `visual-field-session-${s.config.mode}-${s.config.field}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // =========================================================
+      // UI BINDINGS (SETUP CONTROLS)
+      // =========================================================
+      function bindButtonGroup(selector, dataAttr, onSelect) {
+        const btns = Array.from(document.querySelectorAll(selector));
+        btns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = btn.getAttribute(dataAttr);
+            btns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+            onSelect(val, btn);
+          });
+        });
+      }
+
+      bindButtonGroup('.field-btn', 'data-field', (val) => {
+        config.field = val;
+        $('fieldTag').textContent = FIELD_LABELS[val];
+        drawFieldPreview();
+      });
+
+      bindButtonGroup('.zone-btn', 'data-zone', (val) => {
+        config.zone = val;
+        $('previewZoneLabel').textContent = ZONE_LABELS[val];
+        drawFieldPreview();
+      });
+
+      function updateModeCardStyles() {
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.getAttribute('data-mode') === config.mode;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          if (active) {
+            btn.style.background = 'var(--primary)';
+            btn.style.color = 'var(--primary-foreground)';
+            btn.style.borderColor = 'var(--primary)';
+          } else {
+            btn.style.background = 'var(--background)';
+            btn.style.color = 'var(--foreground)';
+            btn.style.borderColor = 'var(--border)';
+          }
+        });
+        $('tappingOptions').classList.toggle('hidden', config.mode !== 'tapping');
+        $('orientationOptions').classList.toggle('hidden', config.mode !== 'orientation');
+        drawFieldPreview();
+      }
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          config.mode = btn.getAttribute('data-mode');
+          updateModeCardStyles();
+        });
+      });
+
+      bindButtonGroup('.shape-btn', 'data-shape', (val) => {
+        config.shape = val;
+        drawFieldPreview();
+      });
+
+      bindButtonGroup('.tapinput-btn', 'data-tapinput', (val) => {
+        config.tapInput = val;
+        $('tapInputHint').textContent = val === 'direct'
+          ? 'Tap directly on each target when detected.'
+          : 'Eyes stay on center cross; press Spacebar when detected (includes catch trials).';
+      });
+
+      bindButtonGroup('.linestyle-btn', 'data-linestyle', (val) => {
+        config.lineStyle = val;
+        drawFieldPreview();
+      });
+
+      bindButtonGroup('.orientpos-btn', 'data-orientpos', (val) => {
+        config.orientPos = val;
+      });
+
+      bindButtonGroup('.orienthold-btn', 'data-orienthold', (val) => {
+        config.orientHold = val;
+      });
+
+      bindButtonGroup('.swatch-btn', 'data-color', (val) => {
+        config.color = val;
+        $('colorLabel').textContent = val === 'mixed' ? 'Variable (Multi-Color)' : COLOR_PALETTE[val].name;
+        drawFieldPreview();
+      });
+
+      bindButtonGroup('.flicker-btn', 'data-flicker', (val) => {
+        config.flickerMode = val;
+        $('flickerDetails').classList.toggle('opacity-40', val === 'off');
+        $('flickerDetails').classList.toggle('pointer-events-none', val === 'off');
+      });
+
+      bindButtonGroup('.fstyle-btn', 'data-fstyle', (val) => {
+        config.flickerStyle = val;
+      });
+
+      bindButtonGroup('.canvasbg-btn', 'data-canvasbg', (val) => {
+        config.canvasBg = val;
+        $('bgLabel').textContent = CANVAS_THEMES[val].label;
+        drawFieldPreview();
+      });
+
+      $('flickerHz').addEventListener('input', (e) => {
+        config.flickerHz = Number(e.target.value);
+        $('flickerHzVal').textContent = `${config.flickerHz} Hz`;
+      });
+
+      $('sizeSelect').addEventListener('change', (e) => {
+        config.sizeMode = e.target.value;
+        const map = { variable: 'Variable (Small–Large)', small: 'Small', medium: 'Medium', large: 'Large' };
+        $('sizeVal').textContent = map[config.sizeMode];
+      });
+
+      $('trialsRange').addEventListener('input', (e) => {
+        config.trials = Number(e.target.value);
+        $('trialsVal').textContent = `${config.trials} trials`;
+      });
+
+      $('durationRange').addEventListener('input', (e) => {
+        config.durationMs = Number(e.target.value);
+        $('durationVal').textContent = `${(config.durationMs / 1000).toFixed(2).replace(/\.00$/, '.0')} s`;
+      });
+
+      $('contrastRange').addEventListener('input', (e) => {
+        config.contrast = Number(e.target.value);
+        $('contrastVal').textContent = `${config.contrast}%`;
+      });
+
+      $('audioToggle').addEventListener('change', (e) => { config.audio = e.target.checked; });
+      $('feedbackToggle').addEventListener('change', (e) => { config.feedback = e.target.checked; });
+      $('guideToggle').addEventListener('change', (e) => { config.guides = e.target.checked; });
+
+      // Navigation & Session Action Buttons
+      $('navSetup').addEventListener('click', () => {
+        if (session && session.state === 'active') togglePause();
+        switchView('setup');
+      });
+      $('navSession').addEventListener('click', () => switchView('session'));
+      $('navResults').addEventListener('click', () => {
+        if (session && session.state === 'active') togglePause();
+        switchView('results');
+      });
+      $('navHistory').addEventListener('click', () => {
+        if (session && session.state === 'active') togglePause();
+        switchView('history');
+      });
+
+      $('btnStartSession').addEventListener('click', () => {
+        ensureAudio();
+        switchView('session');
+        prepareSession(true);
+      });
+
+      $('btnOverlayResume').addEventListener('click', () => {
+        ensureAudio();
+        togglePause();
+      });
+      $('btnOverlayConfig').addEventListener('click', () => {
+        clearTimers();
+        session = null;
+        stopRenderLoop();
+        switchView('setup');
+      });
+
+      $('btnPause').addEventListener('click', togglePause);
+      $('btnEndSession').addEventListener('click', finishSession);
+      $('btnToggleAudioHud').addEventListener('click', () => {
+        config.audio = !config.audio;
+        $('audioToggle').checked = config.audio;
+        $('btnToggleAudioHud').textContent = `Sound: ${config.audio ? 'On' : 'Off'}`;
+      });
+
+      $('btnFullscreen').addEventListener('click', () => {
+        const shell = $('canvasShell');
+        if (!document.fullscreenElement) {
+          shell.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        $('btnFullscreen').textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+        setTimeout(resizeStimCanvas, 80);
+      });
+
+      stimCanvas.addEventListener('pointerdown', handleCanvasPointerDown);
+      $('btnSawTarget').addEventListener('click', handleFixationDetection);
+      $('btnGuessVertical').addEventListener('click', () => handleOrientationGuess('vertical'));
+      $('btnGuessHorizontal').addEventListener('click', () => handleOrientationGuess('horizontal'));
+
+      // Keyboard Shortcuts during Active Session
+      window.addEventListener('keydown', (e) => {
+        if (views.session.classList.contains('hidden')) return;
+        if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+        const key = e.key.toLowerCase();
+        if (key === 'p') {
+          e.preventDefault();
+          togglePause();
+          return;
+        }
+        if (!session || session.state !== 'active') return;
+
+        if (session.config.mode === 'orientation') {
+          if (key === 'v' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            handleOrientationGuess('vertical');
+          } else if (key === 'h' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            handleOrientationGuess('horizontal');
+          }
+        } else if (session.config.mode === 'tapping' && e.code === 'Space') {
+          e.preventDefault();
+          handleFixationDetection();
+        }
+      });
+
+      // Results & History Buttons
+      $('btnResultsToSetup').addEventListener('click', () => switchView('setup'));
+      $('btnBackSetup').addEventListener('click', () => switchView('setup'));
+      $('btnRunAgain').addEventListener('click', () => {
+        ensureAudio();
+        switchView('session');
+        prepareSession(true);
+      });
+      $('btnExportCsv').addEventListener('click', exportCsv);
+      $('btnClearHistory').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        lastCompletedSession = null;
+        updateHistoryBadge();
+        renderHistory();
+      });
+
+      // Resize & Live Theme Sync
+      const ro = new ResizeObserver(() => {
+        if (!views.setup.classList.contains('hidden')) drawFieldPreview();
+        if (!views.session.classList.contains('hidden')) resizeStimCanvas();
+        if (!views.results.classList.contains('hidden') && lastCompletedSession) drawResultsMap(lastCompletedSession);
+      });
+      ro.observe($('app'));
+
+      window.addEventListener('themechange', () => {
+        updateModeCardStyles();
+        if (!views.setup.classList.contains('hidden')) drawFieldPreview();
+        if (!views.results.classList.contains('hidden') && lastCompletedSession) drawResultsMap(lastCompletedSession);
+      });
+
+      // =========================================================
+      // INITIALIZE
+      // =========================================================
+      updateModeCardStyles();
+      updateHistoryBadge();
+      drawFieldPreview();
+    })();
+  </script>
+</body>
+</html>
