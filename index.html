@@ -1526,8 +1526,10 @@
 
         if (autoResume && session && (pausedByDrawer || session.state === 'paused' || session.state === 'ready')) {
           pausedByDrawer = false;
+          session.state = 'resuming';
           hideOverlay();
           $('btnPause').textContent = 'Pause';
+          startRenderLoop();
           scheduleNextTrial(380);
         }
       }
@@ -1836,8 +1838,11 @@
           return;
         }
         if (session.state === 'paused' || session.state === 'ready') {
+          pausedByDrawer = false;
+          session.state = 'resuming';
           hideOverlay();
           $('btnPause').textContent = 'Pause';
+          startRenderLoop();
           scheduleNextTrial(380);
         } else {
           clearTimers();
@@ -2424,16 +2429,16 @@
 
       // Navigation & Session Actions
       $('navSetup').addEventListener('click', () => {
-        if (session && session.state === 'active') togglePause();
+        if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
         switchView('setup');
       });
       $('navSession').addEventListener('click', () => switchView('session'));
       $('navResults').addEventListener('click', () => {
-        if (session && session.state === 'active') togglePause();
+        if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
         switchView('results');
       });
       $('navHistory').addEventListener('click', () => {
-        if (session && session.state === 'active') togglePause();
+        if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
         switchView('history');
       });
 
