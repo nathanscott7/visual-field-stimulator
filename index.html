@@ -654,190 +654,206 @@
       </div>
     </main>
 
-    <!-- ===================== VIEW 1B: KINETIC VF TEST ===================== -->
-    <main id="viewVF" class="hidden space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- ===================== VIEW 1B: KINETIC VF TEST (FULL-SCREEN + HIDEABLE SETTINGS) ===================== -->
+    <main id="viewVF" class="hidden space-y-3">
+      <div id="vfShell" class="canvas-shell surface-card rounded-2xl overflow-hidden flex flex-col min-h-[calc(100vh-140px)]">
+        <!-- Sleek Kinetic VF HUD -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] z-10">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold px-2.5 py-0.5 rounded-full btn-primary">Kinetic VF Test</span>
+            <span class="font-mono tabular-nums px-2 py-0.5 rounded-md surface-subtle">Sector <strong id="vfHudStep">0</strong>/<span id="vfHudTotal">8</span></span>
+            <span id="vfHudSpeed" class="hidden sm:inline font-mono text-muted">3.0 °/s</span>
+            <span id="vfHudStatus" class="text-muted">Ready</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnVfSettings" type="button" class="seg-btn no-check px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5" aria-pressed="false" title="Show/hide VF settings & saved users (S)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+              </svg>
+              <span>Settings</span>
+            </button>
+            <button id="btnVfPause" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Pause</button>
+            <button id="btnVfReset" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Reset</button>
+            <button id="btnVfFullscreen" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Fullscreen</button>
+          </div>
+        </div>
 
-        <!-- Left / Primary: Kinetic Perimetry Canvas Shell -->
-        <section class="lg:col-span-8">
-          <div id="vfShell" class="canvas-shell surface-card rounded-2xl overflow-hidden flex flex-col">
-            <!-- Kinetic VF HUD -->
-            <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)]">
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="font-semibold px-2.5 py-0.5 rounded-full btn-primary">Kinetic VF Test</span>
-                <span class="font-mono tabular-nums px-2 py-0.5 rounded-md surface-subtle">Sector <strong id="vfHudStep">0</strong>/<span id="vfHudTotal">8</span></span>
-                <span id="vfHudSpeed" class="hidden sm:inline font-mono text-muted">3.0 °/s</span>
-                <span id="vfHudStatus" class="text-muted">Ready</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button id="btnVfPause" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Pause</button>
-                <button id="btnVfReset" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Reset</button>
-                <button id="btnVfFullscreen" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer hidden sm:inline-flex">Fullscreen</button>
+        <!-- Progress Strip -->
+        <div class="w-full h-1 bg-[var(--border,#cbd5e1)]">
+          <div id="vfProgress" class="h-full bg-[var(--primary,#2563eb)] transition-all duration-300" style="width: 0%;"></div>
+        </div>
+
+        <!-- Full-Screen Kinetic Perimetry Stage + Hideable Settings Drawer -->
+        <div id="vfStage" class="relative w-full flex-1 min-h-[420px] sm:min-h-[520px] touch-none overflow-hidden">
+          <canvas id="vfCanvas" class="w-full h-full block cursor-pointer"></canvas>
+
+          <!-- Floating Feedback Toast -->
+          <div id="vfToast" class="pointer-events-none absolute top-3 left-1/2 hidden z-10"></div>
+
+          <!-- Ready / Pause / Done Overlay -->
+          <div id="vfOverlay" class="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 z-20">
+            <div class="max-w-md w-full surface-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
+              <h3 id="vfOverlayTitle" class="text-base font-semibold">Kinetic Visual Field Test</h3>
+              <p id="vfOverlayDesc" class="text-xs text-muted leading-relaxed">
+                Keep your eyes fixed on the central cross (+). A circle will move slowly inward from the outer edge across 8 meridians. Tap anywhere on the screen (or press Spacebar) the instant you see it.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button id="btnVfOverlayStart" type="button" class="px-5 py-2 rounded-xl btn-primary text-xs font-semibold cursor-pointer">Start VF Test</button>
+                <button id="btnVfOverlaySettings" type="button" class="px-3.5 py-2 rounded-xl btn-ghost text-xs font-medium cursor-pointer">Settings &amp; User ID</button>
+                <button id="btnVfOverlayUseBorder" type="button" class="hidden px-4 py-2 rounded-xl btn-ghost text-xs font-semibold cursor-pointer">Use for VF Border Treatment</button>
               </div>
             </div>
+          </div>
 
-            <!-- Progress Strip -->
-            <div class="w-full h-1 bg-[var(--border,#cbd5e1)]">
-              <div id="vfProgress" class="h-full bg-[var(--primary,#2563eb)] transition-all duration-300" style="width: 0%;"></div>
+          <!-- Drawer Backdrop -->
+          <div id="vfDrawerBackdrop" class="hidden absolute inset-0 bg-black/35 z-30"></div>
+
+          <!-- Hideable Kinetic VF Settings & Findings Drawer -->
+          <aside id="vfSettingsDrawer" class="drawer-panel absolute top-0 right-0 bottom-0 w-[min(370px,92vw)] surface-card border-l border-[var(--border,#cbd5e1)] shadow-2xl z-40 flex flex-col" aria-label="Kinetic VF Settings and Findings">
+            <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border,#cbd5e1)] shrink-0">
+              <div>
+                <h3 class="text-sm font-semibold leading-tight">VF Test Settings &amp; Profiles</h3>
+                <p class="text-xs text-muted">Press S or × to hide and return to full screen</p>
+              </div>
+              <button id="btnCloseVfDrawer" type="button" class="btn-ghost w-7 h-7 rounded-lg flex items-center justify-center text-sm font-semibold cursor-pointer" title="Hide Settings (S)">×</button>
             </div>
 
-            <!-- Kinetic Perimetry Stage -->
-            <div id="vfStage" class="relative w-full flex-1 min-h-[380px] sm:min-h-[470px] lg:min-h-[520px] touch-none overflow-hidden">
-              <canvas id="vfCanvas" class="w-full h-full block cursor-pointer"></canvas>
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+              <!-- Kinetic Test Parameters -->
+              <div class="space-y-3.5">
+                <div class="font-semibold text-sm">Kinetic Test Parameters</div>
 
-              <!-- Floating Feedback Toast -->
-              <div id="vfToast" class="pointer-events-none absolute top-3 left-1/2 hidden z-10"></div>
+                <!-- 8 or 12 Quadrants / Meridians -->
+                <div class="space-y-1.5">
+                  <label class="font-medium text-muted block">Tested Quadrants / Meridians</label>
+                  <div class="seg-track grid grid-cols-2 gap-1">
+                    <button type="button" data-vfsectors="8" class="vfsector-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="true">8 Sectors (45°)</button>
+                    <button type="button" data-vfsectors="12" class="vfsector-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">12 Sectors (30°)</button>
+                  </div>
+                </div>
 
-              <!-- Ready / Pause / Done Overlay -->
-              <div id="vfOverlay" class="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 z-20">
-                <div class="max-w-sm w-full surface-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
-                  <h3 id="vfOverlayTitle" class="text-base font-semibold">Kinetic Visual Field Test</h3>
-                  <p id="vfOverlayDesc" class="text-xs text-muted leading-relaxed">
-                    Keep your eyes fixed on the central cross (+). A circle will move slowly inward from the outer edge across 8 meridians. Tap anywhere on the screen (or press Spacebar) the instant you see it.
-                  </p>
-                  <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <button id="btnVfOverlayStart" type="button" class="px-5 py-2 rounded-xl btn-primary text-xs font-semibold cursor-pointer">Start VF Test</button>
-                    <button id="btnVfOverlayUseBorder" type="button" class="hidden px-4 py-2 rounded-xl btn-ghost text-xs font-semibold cursor-pointer">Use for VF Border Treatment</button>
+                <!-- Speed -->
+                <div class="space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-muted font-medium">Movement Speed</span>
+                    <span id="vfSpeedVal" class="font-mono font-semibold">3.0 °/s</span>
+                  </div>
+                  <input id="vfSpeedRange" type="range" min="1" max="8" step="0.5" value="3" class="w-full" />
+                  <div class="flex justify-between text-[11px] text-muted">
+                    <span>1.0 °/s (Very slow)</span>
+                    <span>8.0 °/s (Fast)</span>
+                  </div>
+                </div>
+
+                <!-- Target Color -->
+                <div class="space-y-1.5">
+                  <label class="font-medium text-muted block">Circle Color</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-vftargetcolor="#ffffff" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="true">
+                      <span class="w-3 h-3 rounded-full inline-block border border-neutral-400" style="background:#ffffff;"></span>White
+                    </button>
+                    <button type="button" data-vftargetcolor="#facc15" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                      <span class="w-3 h-3 rounded-full inline-block" style="background:#facc15;"></span>Yellow
+                    </button>
+                    <button type="button" data-vftargetcolor="#ef4444" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                      <span class="w-3 h-3 rounded-full inline-block" style="background:#ef4444;"></span>Red
+                    </button>
+                    <button type="button" data-vftargetcolor="#38bdf8" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                      <span class="w-3 h-3 rounded-full inline-block" style="background:#38bdf8;"></span>Cyan
+                    </button>
+                    <button type="button" data-vftargetcolor="#4ade80" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                      <span class="w-3 h-3 rounded-full inline-block" style="background:#4ade80;"></span>Green
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Background Color -->
+                <div class="space-y-1.5">
+                  <label class="font-medium text-muted block">Background Color</label>
+                  <div class="seg-track grid grid-cols-4 gap-1">
+                    <button type="button" data-vfbg="#000000" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="true">Black</button>
+                    <button type="button" data-vfbg="#111827" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Slate</button>
+                    <button type="button" data-vfbg="#5a6069" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Gray</button>
+                    <button type="button" data-vfbg="#f1f5f9" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Light</button>
+                  </div>
+                </div>
+
+                <!-- Target Size -->
+                <div class="space-y-1.5">
+                  <label class="font-medium text-muted block">Target Circle Size</label>
+                  <div class="seg-track grid grid-cols-3 gap-1">
+                    <button type="button" data-vfsize="small" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Small</button>
+                    <button type="button" data-vfsize="medium" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="true">Medium</button>
+                    <button type="button" data-vfsize="large" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Large</button>
+                  </div>
+                </div>
+
+                <label class="toggle-pill text-xs">
+                  <input id="vfShowGridToggle" type="checkbox" class="accent-[var(--primary,#2563eb)] w-3.5 h-3.5" />
+                  <span class="font-medium">Show 10°/20°/30° reference rings</span>
+                </label>
+              </div>
+
+              <!-- VF Findings & 3-Digit User ID Save / Load -->
+              <div class="space-y-3 pt-3 border-t border-[var(--border,#cbd5e1)]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold">Active Visual Field Map</span>
+                  <span id="vfFindingsBadge" class="font-mono px-2 py-0.5 rounded surface-subtle text-muted">None</span>
+                </div>
+
+                <div class="surface-subtle rounded-xl p-2.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="vfUserIdInput" class="font-semibold">User ID (3-digit)</label>
+                    <span id="vfUserCountBadge" class="text-[11px] font-mono text-muted">0 saved</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit User ID" />
+                    <button id="btnSaveUserVf" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Save VF</button>
+                    <button id="btnLoadUserVf" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Load</button>
+                    <button id="btnDeleteUserVf" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Delete saved VF for this ID">Del</button>
+                  </div>
+                  <select id="vfSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
+                    <option value="">— Saved 3-digit User IDs —</option>
+                  </select>
+                  <div id="vfUserStatus" class="hidden text-xs font-medium"></div>
+                </div>
+
+                <div id="vfFindingsSummary" class="text-xs text-muted leading-relaxed">
+                  Complete the kinetic VF test or upload an existing visual field file (JSON or CSV) to enable VF-guided border treatment.
+                </div>
+
+                <div id="vfMeridianGrid" class="hidden grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+
+                <div class="space-y-2 pt-1">
+                  <button id="btnVfStartBorderTreatment" type="button" disabled class="w-full py-2 px-3 rounded-xl btn-primary text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                    Use for VF Border Treatment
+                  </button>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btnVfUpload" type="button" class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer">Upload VF File</button>
+                    <button id="btnVfDownloadJson" type="button" disabled class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45">Export JSON</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btnVfDownloadCsv" type="button" disabled class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45">Export CSV</button>
+                    <button id="btnVfLoadSample" type="button" class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer">Sample Hemi VF</button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Large Accessible Tap Bar -->
-            <div class="px-3 sm:px-4 py-3 border-t border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)]">
-              <button id="btnVfSeeIt" type="button" class="w-full py-3 px-4 rounded-xl btn-primary text-sm font-semibold active:scale-[0.99] transition cursor-pointer">
-                I See the Target — Tap Screen or Press Spacebar
-              </button>
+            <div class="p-3 border-t border-[var(--border,#cbd5e1)] shrink-0">
+              <button id="btnVfDrawerApplyResume" type="button" class="w-full py-2 px-4 rounded-xl btn-primary text-xs font-semibold cursor-pointer">Hide Settings</button>
             </div>
-          </div>
-        </section>
+          </aside>
+        </div>
 
-        <!-- Right: Kinetic Test Parameters & VF Findings / Upload -->
-        <section class="lg:col-span-4 space-y-4">
-          <!-- Kinetic Test Parameters -->
-          <div class="surface-card rounded-2xl p-4 space-y-3.5 text-xs">
-            <div>
-              <h2 class="text-sm font-semibold leading-tight">Kinetic Test Settings</h2>
-              <p class="text-xs text-muted">Customize target, background, speed &amp; meridian count</p>
-            </div>
-
-            <!-- 8 or 12 Quadrants / Meridians -->
-            <div class="space-y-1.5">
-              <label class="font-medium text-muted block">Tested Quadrants / Meridians</label>
-              <div class="seg-track grid grid-cols-2 gap-1">
-                <button type="button" data-vfsectors="8" class="vfsector-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="true">8 Sectors (45°)</button>
-                <button type="button" data-vfsectors="12" class="vfsector-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">12 Sectors (30°)</button>
-              </div>
-            </div>
-
-            <!-- Speed -->
-            <div class="space-y-1">
-              <div class="flex justify-between">
-                <span class="text-muted font-medium">Movement Speed</span>
-                <span id="vfSpeedVal" class="font-mono font-semibold">3.0 °/s</span>
-              </div>
-              <input id="vfSpeedRange" type="range" min="1" max="8" step="0.5" value="3" class="w-full" />
-              <div class="flex justify-between text-[11px] text-muted">
-                <span>1.0 °/s (Very slow)</span>
-                <span>8.0 °/s (Fast)</span>
-              </div>
-            </div>
-
-            <!-- Target Color -->
-            <div class="space-y-1.5">
-              <label class="font-medium text-muted block">Circle Color</label>
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" data-vftargetcolor="#ffffff" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="true">
-                  <span class="w-3 h-3 rounded-full inline-block border border-neutral-400" style="background:#ffffff;"></span>White
-                </button>
-                <button type="button" data-vftargetcolor="#facc15" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
-                  <span class="w-3 h-3 rounded-full inline-block" style="background:#facc15;"></span>Yellow
-                </button>
-                <button type="button" data-vftargetcolor="#ef4444" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
-                  <span class="w-3 h-3 rounded-full inline-block" style="background:#ef4444;"></span>Red
-                </button>
-                <button type="button" data-vftargetcolor="#38bdf8" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
-                  <span class="w-3 h-3 rounded-full inline-block" style="background:#38bdf8;"></span>Cyan
-                </button>
-                <button type="button" data-vftargetcolor="#4ade80" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
-                  <span class="w-3 h-3 rounded-full inline-block" style="background:#4ade80;"></span>Green
-                </button>
-              </div>
-            </div>
-
-            <!-- Background Color -->
-            <div class="space-y-1.5">
-              <label class="font-medium text-muted block">Background Color</label>
-              <div class="seg-track grid grid-cols-4 gap-1">
-                <button type="button" data-vfbg="#000000" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="true">Black</button>
-                <button type="button" data-vfbg="#111827" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Slate</button>
-                <button type="button" data-vfbg="#5a6069" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Gray</button>
-                <button type="button" data-vfbg="#f1f5f9" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Light</button>
-              </div>
-            </div>
-
-            <!-- Target Size -->
-            <div class="space-y-1.5">
-              <label class="font-medium text-muted block">Target Circle Size</label>
-              <div class="seg-track grid grid-cols-3 gap-1">
-                <button type="button" data-vfsize="small" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Small</button>
-                <button type="button" data-vfsize="medium" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="true">Medium</button>
-                <button type="button" data-vfsize="large" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Large</button>
-              </div>
-            </div>
-
-            <label class="toggle-pill text-xs">
-              <input id="vfShowGridToggle" type="checkbox" class="accent-[var(--primary,#2563eb)] w-3.5 h-3.5" />
-              <span class="font-medium">Show 10°/20°/30° reference rings</span>
-            </label>
-          </div>
-
-          <!-- VF Findings & Border Treatment Launcher -->
-          <div class="surface-card rounded-2xl p-4 space-y-3 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm font-semibold">Active Visual Field Map</h2>
-              <span id="vfFindingsBadge" class="font-mono px-2 py-0.5 rounded surface-subtle text-muted">None</span>
-            </div>
-
-            <!-- 3-Digit User ID Save / Load -->
-            <div class="surface-subtle rounded-xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <label for="vfUserIdInput" class="font-semibold">User ID (3-digit)</label>
-                <span id="vfUserCountBadge" class="text-[11px] font-mono text-muted">0 saved</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit User ID" />
-                <button id="btnSaveUserVf" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Save VF</button>
-                <button id="btnLoadUserVf" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Load</button>
-                <button id="btnDeleteUserVf" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Delete saved VF for this ID">Del</button>
-              </div>
-              <select id="vfSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
-                <option value="">— Saved 3-digit User IDs —</option>
-              </select>
-              <div id="vfUserStatus" class="hidden text-xs font-medium"></div>
-            </div>
-
-            <div id="vfFindingsSummary" class="text-xs text-muted leading-relaxed">
-              Complete the kinetic VF test or upload an existing visual field file (JSON or CSV) to enable VF-guided border treatment.
-            </div>
-
-            <div id="vfMeridianGrid" class="hidden grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
-
-            <div class="space-y-2 pt-2 border-t border-[var(--border,#cbd5e1)]">
-              <button id="btnVfStartBorderTreatment" type="button" disabled class="w-full py-2 px-3 rounded-xl btn-primary text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
-                Use for VF Border Treatment
-              </button>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button id="btnVfUpload" type="button" class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer">Upload VF File</button>
-                <button id="btnVfDownloadJson" type="button" disabled class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45">Export JSON</button>
-              </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button id="btnVfDownloadCsv" type="button" disabled class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45">Export CSV</button>
-                <button id="btnVfLoadSample" type="button" class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer">Sample Hemi VF</button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <!-- Large Accessible Tap Bar -->
+        <div class="px-3 sm:px-4 py-3 border-t border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] flex flex-wrap items-center justify-between gap-2">
+          <button id="btnVfSeeIt" type="button" class="flex-1 min-w-[220px] py-3 px-4 rounded-xl btn-primary text-sm font-semibold active:scale-[0.99] transition cursor-pointer">
+            I See the Target — Tap Screen or Press Spacebar
+          </button>
+          <span class="hidden md:inline text-xs font-mono text-muted pl-2">S: Settings · P: Pause · Space: Seen</span>
+        </div>
       </div>
     </main>
 
@@ -1305,6 +1321,8 @@
       let vfTest = null;          // Active kinetic VF test run
       let vfAnimFrameId = null;
       let vfItiTimer = null;
+      let vfDrawerOpen = false;
+      let vfPausedByDrawer = false;
 
       let session = null;
       let lastCompletedSession = null;
@@ -2625,6 +2643,57 @@
         drawFixationCross(ctx, w / 2, h / 2, theme, 12);
       }
 
+      function openVfSettingsDrawer() {
+        vfDrawerOpen = true;
+        syncVfTestControls();
+        renderSavedUsersDropdowns();
+        renderVfFindingsUI();
+        $('vfSettingsDrawer').classList.add('open');
+        $('vfDrawerBackdrop').classList.remove('hidden');
+        $('btnVfSettings').setAttribute('aria-pressed', 'true');
+
+        if (vfTest && (vfTest.state === 'moving' || vfTest.state === 'iti')) {
+          vfPausedByDrawer = true;
+          clearVfTimers();
+          vfTest.state = 'paused';
+          $('btnVfPause').textContent = 'Resume';
+          $('btnVfDrawerApplyResume').textContent = 'Hide Settings & Resume';
+          updateVfHud();
+        } else {
+          vfPausedByDrawer = false;
+          $('btnVfDrawerApplyResume').textContent = 'Hide Settings';
+        }
+      }
+
+      function closeVfSettingsDrawer(autoResume = true) {
+        vfDrawerOpen = false;
+        $('vfSettingsDrawer').classList.remove('open');
+        $('vfDrawerBackdrop').classList.add('hidden');
+        $('btnVfSettings').setAttribute('aria-pressed', 'false');
+
+        if (autoResume && vfPausedByDrawer && vfTest && vfTest.state === 'paused') {
+          vfPausedByDrawer = false;
+          vfTest.state = 'resuming';
+          $('vfOverlay').classList.add('hidden');
+          $('btnVfPause').textContent = 'Pause';
+          startVfRenderLoop();
+          if (vfTest.current) {
+            vfTest.lastFrameTs = performance.now();
+            vfTest.state = 'moving';
+            updateVfHud();
+          } else {
+            scheduleNextVfMeridian(420);
+          }
+        } else {
+          vfPausedByDrawer = false;
+        }
+      }
+
+      function toggleVfSettingsDrawer() {
+        if (vfDrawerOpen) closeVfSettingsDrawer(true);
+        else openVfSettingsDrawer();
+      }
+
       // =========================================================
       // NAVIGATION & IN-SESSION DRAWER
       // =========================================================
@@ -2633,6 +2702,7 @@
           closeSettingsDrawer(false);
         }
         if (name !== 'vf') {
+          if (vfDrawerOpen) closeVfSettingsDrawer(false);
           if (vfTest && (vfTest.state === 'moving' || vfTest.state === 'iti')) toggleVfPause();
           stopVfRenderLoop();
         }
@@ -3755,12 +3825,19 @@
 
       $('btnVfOverlayStart').addEventListener('click', () => {
         ensureAudio();
+        if (vfDrawerOpen) closeVfSettingsDrawer(false);
         if (vfTest && vfTest.state === 'paused') {
           toggleVfPause();
         } else {
           prepareVfTest(true);
         }
       });
+      $('btnVfOverlaySettings').addEventListener('click', openVfSettingsDrawer);
+      $('btnVfSettings').addEventListener('click', toggleVfSettingsDrawer);
+      $('btnCloseVfDrawer').addEventListener('click', () => closeVfSettingsDrawer(true));
+      $('btnVfDrawerApplyResume').addEventListener('click', () => closeVfSettingsDrawer(true));
+      $('vfDrawerBackdrop').addEventListener('click', () => closeVfSettingsDrawer(true));
+
       $('btnVfPause').addEventListener('click', toggleVfPause);
       $('btnVfReset').addEventListener('click', () => prepareVfTest(false));
       $('btnVfFullscreen').addEventListener('click', () => {
@@ -3770,15 +3847,18 @@
       });
 
       vfCanvas.addEventListener('pointerdown', () => {
-        if (vfTest && vfTest.state === 'moving') recordVfResponse(false);
+        if (!vfDrawerOpen && vfTest && vfTest.state === 'moving') recordVfResponse(false);
       });
       $('btnVfSeeIt').addEventListener('click', () => {
+        if (vfDrawerOpen) return;
         if (vfTest && vfTest.state === 'moving') recordVfResponse(false);
         else if (!vfTest || vfTest.state === 'ready') { ensureAudio(); prepareVfTest(true); }
       });
 
       function activateVfBorderTreatment() {
         if (!vfProfile) return;
+        if (vfDrawerOpen) closeVfSettingsDrawer(false);
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
         config.zone = 'vf-border';
         syncAllControlsFromConfig();
         switchView('setup');
@@ -3843,12 +3923,22 @@
         // Kinetic VF Test shortcuts
         if (!views.vf.classList.contains('hidden')) {
           const k = e.key.toLowerCase();
+          if (k === 's') {
+            e.preventDefault();
+            toggleVfSettingsDrawer();
+            return;
+          }
+          if (e.key === 'Escape' && vfDrawerOpen) {
+            e.preventDefault();
+            closeVfSettingsDrawer(true);
+            return;
+          }
           if (k === 'p') {
             e.preventDefault();
             toggleVfPause();
             return;
           }
-          if (e.code === 'Space' && vfTest && vfTest.state === 'moving') {
+          if (e.code === 'Space' && !vfDrawerOpen && vfTest && vfTest.state === 'moving') {
             e.preventDefault();
             recordVfResponse(false);
             return;
