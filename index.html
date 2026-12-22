@@ -359,8 +359,24 @@
                 <span id="vfProfileBadge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded surface-card">No VF loaded</span>
               </div>
 
+              <!-- 3-Digit User ID Save / Load -->
+              <div class="surface-card rounded-lg p-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="setupUserIdInput" class="text-xs font-semibold">User ID (3-digit)</label>
+                  <span id="setupUserCountBadge" class="text-[11px] font-mono text-muted">0 saved</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input id="setupUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit User ID" />
+                  <button id="btnLoadUserSetup" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Load ID</button>
+                  <button id="btnSaveUserSetup" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Save VF</button>
+                </div>
+                <select id="setupSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--background,#f8fafc)] text-[var(--foreground,#0f172a)] text-xs font-mono">
+                  <option value="">— Select saved 3-digit User ID —</option>
+                </select>
+              </div>
+
               <div id="vfProfileEmptyHint" class="text-xs text-muted leading-snug">
-                Run a Kinetic VF Test or upload a visual field file (JSON/CSV) to place targets automatically along the edge of your visual field loss.
+                Run a Kinetic VF Test, load a 3-digit User ID, or upload a visual field file (JSON/CSV) to place targets along the edge of visual field loss.
               </div>
 
               <div class="flex flex-wrap gap-1.5">
@@ -783,6 +799,24 @@
               <span id="vfFindingsBadge" class="font-mono px-2 py-0.5 rounded surface-subtle text-muted">None</span>
             </div>
 
+            <!-- 3-Digit User ID Save / Load -->
+            <div class="surface-subtle rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="vfUserIdInput" class="font-semibold">User ID (3-digit)</label>
+                <span id="vfUserCountBadge" class="text-[11px] font-mono text-muted">0 saved</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit User ID" />
+                <button id="btnSaveUserVf" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Save VF</button>
+                <button id="btnLoadUserVf" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Load</button>
+                <button id="btnDeleteUserVf" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Delete saved VF for this ID">Del</button>
+              </div>
+              <select id="vfSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
+                <option value="">— Saved 3-digit User IDs —</option>
+              </select>
+              <div id="vfUserStatus" class="hidden text-xs font-medium"></div>
+            </div>
+
             <div id="vfFindingsSummary" class="text-xs text-muted leading-relaxed">
               Complete the kinetic VF test or upload an existing visual field file (JSON or CSV) to enable VF-guided border treatment.
             </div>
@@ -926,6 +960,12 @@
                 </div>
 
                 <div id="drawerVfBorderControls" class="hidden surface-subtle rounded-xl p-2.5 space-y-2.5">
+                  <div class="space-y-1">
+                    <label for="drawerSavedUsersSelect" class="text-muted block">Saved User ID (3-digit)</label>
+                    <select id="drawerSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
+                      <option value="">— Switch saved User ID —</option>
+                    </select>
+                  </div>
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-muted">VF Border Width</span>
                     <div class="flex items-center gap-1">
@@ -1218,6 +1258,9 @@
       const SIZE_LABELS = { variable: 'Variable', small: 'Small', medium: 'Medium', large: 'Large' };
 
       const VF_STORAGE_KEY = 'vf_stimulator_vf_profile_v1';
+      const VF_USERS_STORAGE_KEY = 'vf_stimulator_user_vfs_v1';
+      const VF_LAST_USER_KEY = 'vf_stimulator_last_user_id_v1';
+      let activeUserId = '';
 
       // =========================================================
       // APPLICATION STATE
@@ -1921,13 +1964,183 @@
       }
 
       // =========================================================
-      // VF PROFILE STORAGE, FILE UPLOAD / EXPORT & FINDINGS UI
+      // VF PROFILE STORAGE, 3-DIGIT USER PROFILES, FILE I/O & UI
       // =========================================================
+      function sanitizeUserId(raw) {
+        return String(raw || '').replace(/\D/g, '').slice(0, 3);
+      }
+
+      function isValidUserId(id) {
+        return /^\d{3}$/.test(String(id || ''));
+      }
+
+      function loadUserVfStore() {
+        try {
+          const obj = JSON.parse(localStorage.getItem(VF_USERS_STORAGE_KEY) || '{}');
+          return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveUserVfStore(store) {
+        try {
+          localStorage.setItem(VF_USERS_STORAGE_KEY, JSON.stringify(store));
+        } catch {}
+      }
+
+      function showUserStatus(msg, isError = false) {
+        ['vfUserStatus', 'vfUploadStatus'].forEach(id => {
+          const el = $(id);
+          if (!el) return;
+          el.textContent = msg;
+          el.style.color = isError ? '#dc2626' : '#16a34a';
+          el.classList.remove('hidden');
+        });
+      }
+
+      function renderSavedUsersDropdowns() {
+        const store = loadUserVfStore();
+        const ids = Object.keys(store).sort();
+        const countLabel = `${ids.length} saved`;
+        $('setupUserCountBadge').textContent = countLabel;
+        $('vfUserCountBadge').textContent = countLabel;
+
+        const selects = [
+          { el: $('setupSavedUsersSelect'), placeholder: '— Select saved 3-digit User ID —' },
+          { el: $('vfSavedUsersSelect'), placeholder: '— Saved 3-digit User IDs —' },
+          { el: $('drawerSavedUsersSelect'), placeholder: '— Switch saved User ID —' }
+        ];
+
+        selects.forEach(({ el, placeholder }) => {
+          if (!el) return;
+          el.innerHTML = `<option value="">${placeholder}</option>`;
+          ids.forEach(id => {
+            const rec = store[id];
+            const st = rec && rec.profile ? computeVfStats(rec.profile) : null;
+            const dt = rec && rec.updatedAt ? new Date(rec.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = st
+              ? `ID ${id} · ${st.count}m · ${st.intactPct}% intact (${dt})`
+              : `ID ${id}`;
+            if (id === activeUserId) opt.selected = true;
+            el.appendChild(opt);
+          });
+        });
+
+        // Keep text inputs synced
+        if (document.activeElement !== $('setupUserIdInput')) $('setupUserIdInput').value = activeUserId;
+        if (document.activeElement !== $('vfUserIdInput')) $('vfUserIdInput').value = activeUserId;
+      }
+
+      function saveCurrentVfForUser(rawId) {
+        const id = sanitizeUserId(rawId);
+        if (!isValidUserId(id)) {
+          showUserStatus('Enter a 3-digit numeric User ID (e.g., 001 to 999).', true);
+          return false;
+        }
+        if (!vfProfile || !Array.isArray(vfProfile.meridians) || vfProfile.meridians.length < 4) {
+          showUserStatus('No VF map to save yet. Run the Kinetic VF Test or upload a VF file first.', true);
+          return false;
+        }
+        activeUserId = id;
+        const store = loadUserVfStore();
+        const profileCopy = {
+          ...vfProfile,
+          userId: id,
+          name: `ID ${id} · ${vfProfile.name.replace(/^ID \d{3}\s*·\s*/, '')}`
+        };
+        vfProfile = profileCopy;
+        store[id] = {
+          userId: id,
+          updatedAt: new Date().toISOString(),
+          vfBorderWidthDeg: config.vfBorderWidthDeg,
+          vfBorderAlign: config.vfBorderAlign,
+          profile: profileCopy
+        };
+        saveUserVfStore(store);
+        try {
+          localStorage.setItem(VF_STORAGE_KEY, JSON.stringify(vfProfile));
+          localStorage.setItem(VF_LAST_USER_KEY, id);
+        } catch {}
+
+        renderSavedUsersDropdowns();
+        renderVfFindingsUI();
+        syncAllControlsFromConfig();
+        showUserStatus(`Saved VF findings for User ID ${id}.`);
+        return true;
+      }
+
+      function loadVfForUser(rawId, activateBorderZone = true) {
+        const id = sanitizeUserId(rawId);
+        if (!isValidUserId(id)) {
+          showUserStatus('Enter a 3-digit numeric User ID (e.g., 001 to 999).', true);
+          return false;
+        }
+        const store = loadUserVfStore();
+        const rec = store[id];
+        if (!rec || !rec.profile) {
+          showUserStatus(`No saved VF findings found for User ID ${id}.`, true);
+          return false;
+        }
+        activeUserId = id;
+        if (rec.vfBorderWidthDeg != null) config.vfBorderWidthDeg = Number(rec.vfBorderWidthDeg);
+        if (rec.vfBorderAlign) config.vfBorderAlign = rec.vfBorderAlign;
+        if (activateBorderZone) config.zone = 'vf-border';
+        try { localStorage.setItem(VF_LAST_USER_KEY, id); } catch {}
+
+        setActiveVfProfile(rec.profile);
+        renderSavedUsersDropdowns();
+        showUserStatus(`Loaded VF findings for User ID ${id} (${rec.profile.meridians.length} meridians).`);
+        return true;
+      }
+
+      function deleteVfForUser(rawId) {
+        const id = sanitizeUserId(rawId);
+        if (!isValidUserId(id)) {
+          showUserStatus('Select or enter a 3-digit User ID to delete.', true);
+          return;
+        }
+        const store = loadUserVfStore();
+        if (!store[id]) {
+          showUserStatus(`User ID ${id} has no saved VF.`, true);
+          return;
+        }
+        delete store[id];
+        saveUserVfStore(store);
+        if (activeUserId === id) {
+          activeUserId = '';
+          try { localStorage.removeItem(VF_LAST_USER_KEY); } catch {}
+        }
+        renderSavedUsersDropdowns();
+        showUserStatus(`Deleted saved VF for User ID ${id}.`);
+      }
+
+      function persistActiveUserBorderPrefs() {
+        if (!isValidUserId(activeUserId)) return;
+        const store = loadUserVfStore();
+        if (!store[activeUserId]) return;
+        store[activeUserId].vfBorderWidthDeg = config.vfBorderWidthDeg;
+        store[activeUserId].vfBorderAlign = config.vfBorderAlign;
+        saveUserVfStore(store);
+      }
+
       function loadStoredVfProfile() {
         try {
+          const lastId = localStorage.getItem(VF_LAST_USER_KEY) || '';
+          const store = loadUserVfStore();
+          if (isValidUserId(lastId) && store[lastId] && store[lastId].profile) {
+            activeUserId = lastId;
+            vfProfile = store[lastId].profile;
+            if (store[lastId].vfBorderWidthDeg != null) config.vfBorderWidthDeg = Number(store[lastId].vfBorderWidthDeg);
+            if (store[lastId].vfBorderAlign) config.vfBorderAlign = store[lastId].vfBorderAlign;
+            return;
+          }
           const raw = JSON.parse(localStorage.getItem(VF_STORAGE_KEY) || 'null');
           if (raw && Array.isArray(raw.meridians) && raw.meridians.length >= 4) {
             vfProfile = raw;
+            if (isValidUserId(raw.userId)) activeUserId = raw.userId;
           }
         } catch {}
       }
@@ -1947,10 +2160,7 @@
         } catch {}
 
         if (statusMsg) {
-          const el = $('vfUploadStatus');
-          el.textContent = statusMsg;
-          el.style.color = '#16a34a';
-          el.classList.remove('hidden');
+          showUserStatus(statusMsg, false);
         }
         renderVfFindingsUI();
         syncAllControlsFromConfig();
@@ -2267,6 +2477,7 @@
         vfTest.current = null;
         updateVfHud();
 
+        const enteredId = sanitizeUserId($('vfUserIdInput').value || activeUserId);
         const profile = {
           name: `Kinetic VF (${vfTest.total} sectors)`,
           source: 'kinetic',
@@ -2274,11 +2485,17 @@
           meridians: vfTest.completed.slice()
         };
         setActiveVfProfile(profile, `Kinetic VF complete (${vfTest.total} sectors). Ready for VF Border treatment.`);
+
+        let savedNote = '';
+        if (isValidUserId(enteredId)) {
+          saveCurrentVfForUser(enteredId);
+          savedNote = ` Automatically saved to User ID ${enteredId}.`;
+        }
         playTone('done');
 
         const st = computeVfStats(vfProfile);
         $('vfOverlayTitle').textContent = 'Visual Field Mapping Complete';
-        $('vfOverlayDesc').textContent = `Intact field: ${st.intactPct}% · Mean edge: ${st.meanR.toFixed(1)}° across ${st.count} meridians. You can now launch VF-Guided Border Treatment along the edge of field loss.`;
+        $('vfOverlayDesc').textContent = `Intact field: ${st.intactPct}% · Mean edge: ${st.meanR.toFixed(1)}° across ${st.count} meridians.${savedNote} You can now launch VF-Guided Border Treatment along the edge of field loss.`;
         $('btnVfOverlayStart').textContent = 'Retest VF';
         $('btnVfOverlayUseBorder').classList.remove('hidden');
         $('vfOverlay').classList.remove('hidden');
@@ -2536,7 +2753,9 @@
 
       function updateSessionChrome() {
         $('hudModeBadge').textContent = config.mode === 'orientation' ? 'Orientation (| / —)' : 'Tapping';
-        $('hudFieldBadge').textContent = FIELD_LABELS[config.field];
+        $('hudFieldBadge').textContent = config.zone === 'vf-border'
+          ? (isValidUserId(activeUserId) ? `User ID ${activeUserId}` : 'VF Mapped Field')
+          : FIELD_LABELS[config.field];
         $('hudZoneBadge').textContent = getZoneSummaryText(config);
         $('hudTotal').textContent = String(session ? session.config.trials : config.trials);
 
@@ -3412,15 +3631,47 @@
       });
 
       // VF Border width & alignment bindings
-      bindGroup('.vfalign-btn', 'data-vfalign', 'vfBorderAlign');
+      document.querySelectorAll('.vfalign-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          config.vfBorderAlign = btn.getAttribute('data-vfalign');
+          persistActiveUserBorderPrefs();
+          syncAllControlsFromConfig();
+        });
+      });
       function updateVfBorderWidth(val) {
         const n = parseFloat(val);
         if (Number.isNaN(n)) return;
         config.vfBorderWidthDeg = Math.max(1, Math.min(15, Math.round(n * 2) / 2));
+        persistActiveUserBorderPrefs();
         syncAllControlsFromConfig();
       }
       ['vfBorderWidthRange', 'vfBorderWidthInput', 'drawerVfBorderWidthRange', 'drawerVfBorderWidthInput'].forEach(id => {
         $(id).addEventListener('input', (e) => updateVfBorderWidth(e.target.value));
+      });
+
+      // 3-Digit User ID Save / Load / Delete bindings
+      ['setupUserIdInput', 'vfUserIdInput'].forEach(id => {
+        $(id).addEventListener('input', (e) => {
+          const clean = sanitizeUserId(e.target.value);
+          e.target.value = clean;
+          const otherId = id === 'setupUserIdInput' ? 'vfUserIdInput' : 'setupUserIdInput';
+          $(otherId).value = clean;
+        });
+      });
+      $('btnSaveUserSetup').addEventListener('click', () => saveCurrentVfForUser($('setupUserIdInput').value));
+      $('btnLoadUserSetup').addEventListener('click', () => loadVfForUser($('setupUserIdInput').value, true));
+      $('btnSaveUserVf').addEventListener('click', () => saveCurrentVfForUser($('vfUserIdInput').value));
+      $('btnLoadUserVf').addEventListener('click', () => loadVfForUser($('vfUserIdInput').value, false));
+      $('btnDeleteUserVf').addEventListener('click', () => deleteVfForUser($('vfUserIdInput').value || $('vfSavedUsersSelect').value));
+
+      $('setupSavedUsersSelect').addEventListener('change', (e) => {
+        if (e.target.value) loadVfForUser(e.target.value, true);
+      });
+      $('vfSavedUsersSelect').addEventListener('change', (e) => {
+        if (e.target.value) loadVfForUser(e.target.value, false);
+      });
+      $('drawerSavedUsersSelect').addEventListener('change', (e) => {
+        if (e.target.value) loadVfForUser(e.target.value, true);
       });
 
       // VF File Upload / Export / Template / Sample
@@ -3672,6 +3923,7 @@
       // INITIALIZE
       // =========================================================
       loadStoredVfProfile();
+      renderSavedUsersDropdowns();
       syncVfTestControls();
       renderVfFindingsUI();
       syncAllControlsFromConfig();
