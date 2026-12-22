@@ -255,6 +255,7 @@
 
       <nav class="seg-track flex items-center gap-1 overflow-x-auto whitespace-nowrap" aria-label="Primary Views">
         <button id="navSetup" type="button" class="seg-btn no-check px-3.5 py-1.5 rounded-lg text-xs font-medium" aria-pressed="true">Configure</button>
+        <button id="navVF" type="button" class="seg-btn no-check px-3.5 py-1.5 rounded-lg text-xs font-medium" aria-pressed="false">VF Test</button>
         <button id="navSession" type="button" class="seg-btn no-check px-3.5 py-1.5 rounded-lg text-xs font-medium" aria-pressed="false">Session</button>
         <button id="navResults" type="button" class="seg-btn no-check px-3.5 py-1.5 rounded-lg text-xs font-medium" aria-pressed="false">Results</button>
         <button id="navHistory" type="button" class="seg-btn no-check px-3.5 py-1.5 rounded-lg text-xs font-medium" aria-pressed="false">History <span id="historyBadge" class="opacity-80"></span></button>
@@ -310,10 +311,11 @@
               <label class="text-xs font-semibold">Stimulation Zone Focus</label>
               <span id="zoneRangeReadout" class="text-xs font-mono text-muted">4° – 27°</span>
             </div>
-            <div class="seg-track grid grid-cols-3 gap-1">
-              <button type="button" data-zone="full" class="zone-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="true">Full Field</button>
-              <button type="button" data-zone="border" class="zone-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">Border Zone</button>
-              <button type="button" data-zone="periphery" class="zone-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">Periphery</button>
+            <div class="seg-track grid grid-cols-2 sm:grid-cols-4 gap-1">
+              <button type="button" data-zone="full" class="zone-btn seg-btn no-check px-2 py-1.5 rounded-lg text-xs" aria-pressed="true">Full Field</button>
+              <button type="button" data-zone="border" class="zone-btn seg-btn no-check px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">Border</button>
+              <button type="button" data-zone="periphery" class="zone-btn seg-btn no-check px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">Periphery</button>
+              <button type="button" data-zone="vf-border" class="zone-btn seg-btn no-check px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">VF Border</button>
             </div>
 
             <!-- Custom Border Zone Degree Controls -->
@@ -348,6 +350,45 @@
               <p class="text-xs text-muted leading-snug">
                 Sets where testing starts outward from central fixation and how wide the band extends (up to 30° field edge).
               </p>
+            </div>
+
+            <!-- VF-Guided Border Treatment Controls -->
+            <div id="vfBorderControls" class="hidden surface-subtle rounded-xl p-3 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold">VF-Guided Loss Edge Treatment</span>
+                <span id="vfProfileBadge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded surface-card">No VF loaded</span>
+              </div>
+
+              <div id="vfProfileEmptyHint" class="text-xs text-muted leading-snug">
+                Run a Kinetic VF Test or upload a visual field file (JSON/CSV) to place targets automatically along the edge of your visual field loss.
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <button id="btnGoToVfTest" type="button" class="btn-primary px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Run Kinetic VF Test</button>
+                <button id="btnUploadVfSetup" type="button" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Upload VF File</button>
+                <button id="btnDownloadVfTemplate" type="button" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer" title="Download sample CSV visual field file">CSV Template</button>
+              </div>
+              <input id="vfFileInput" type="file" accept=".json,.csv,.txt" class="hidden" />
+              <div id="vfUploadStatus" class="hidden text-xs font-medium"></div>
+
+              <div class="space-y-1.5 pt-1 border-t border-[var(--border,#cbd5e1)]">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <label for="vfBorderWidthInput" class="text-muted">VF Border Band Width</label>
+                  <div class="flex items-center gap-1">
+                    <input id="vfBorderWidthInput" type="number" min="1" max="15" step="0.5" value="4" class="deg-input" />
+                    <span class="text-xs font-mono text-muted">°</span>
+                  </div>
+                </div>
+                <input id="vfBorderWidthRange" type="range" min="1" max="15" step="0.5" value="4" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-xs text-muted block">Target Placement Relative to Loss Edge</span>
+                <div class="seg-track grid grid-cols-2 gap-1">
+                  <button type="button" data-vfalign="centered" class="vfalign-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="true">Centered on Edge</button>
+                  <button type="button" data-vfalign="blind" class="vfalign-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Blind Side Only</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -597,6 +638,175 @@
       </div>
     </main>
 
+    <!-- ===================== VIEW 1B: KINETIC VF TEST ===================== -->
+    <main id="viewVF" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left / Primary: Kinetic Perimetry Canvas Shell -->
+        <section class="lg:col-span-8">
+          <div id="vfShell" class="canvas-shell surface-card rounded-2xl overflow-hidden flex flex-col">
+            <!-- Kinetic VF HUD -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)]">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold px-2.5 py-0.5 rounded-full btn-primary">Kinetic VF Test</span>
+                <span class="font-mono tabular-nums px-2 py-0.5 rounded-md surface-subtle">Sector <strong id="vfHudStep">0</strong>/<span id="vfHudTotal">8</span></span>
+                <span id="vfHudSpeed" class="hidden sm:inline font-mono text-muted">3.0 °/s</span>
+                <span id="vfHudStatus" class="text-muted">Ready</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnVfPause" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Pause</button>
+                <button id="btnVfReset" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Reset</button>
+                <button id="btnVfFullscreen" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer hidden sm:inline-flex">Fullscreen</button>
+              </div>
+            </div>
+
+            <!-- Progress Strip -->
+            <div class="w-full h-1 bg-[var(--border,#cbd5e1)]">
+              <div id="vfProgress" class="h-full bg-[var(--primary,#2563eb)] transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <!-- Kinetic Perimetry Stage -->
+            <div id="vfStage" class="relative w-full flex-1 min-h-[380px] sm:min-h-[470px] lg:min-h-[520px] touch-none overflow-hidden">
+              <canvas id="vfCanvas" class="w-full h-full block cursor-pointer"></canvas>
+
+              <!-- Floating Feedback Toast -->
+              <div id="vfToast" class="pointer-events-none absolute top-3 left-1/2 hidden z-10"></div>
+
+              <!-- Ready / Pause / Done Overlay -->
+              <div id="vfOverlay" class="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 z-20">
+                <div class="max-w-sm w-full surface-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
+                  <h3 id="vfOverlayTitle" class="text-base font-semibold">Kinetic Visual Field Test</h3>
+                  <p id="vfOverlayDesc" class="text-xs text-muted leading-relaxed">
+                    Keep your eyes fixed on the central cross (+). A circle will move slowly inward from the outer edge across 8 meridians. Tap anywhere on the screen (or press Spacebar) the instant you see it.
+                  </p>
+                  <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button id="btnVfOverlayStart" type="button" class="px-5 py-2 rounded-xl btn-primary text-xs font-semibold cursor-pointer">Start VF Test</button>
+                    <button id="btnVfOverlayUseBorder" type="button" class="hidden px-4 py-2 rounded-xl btn-ghost text-xs font-semibold cursor-pointer">Use for VF Border Treatment</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Large Accessible Tap Bar -->
+            <div class="px-3 sm:px-4 py-3 border-t border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)]">
+              <button id="btnVfSeeIt" type="button" class="w-full py-3 px-4 rounded-xl btn-primary text-sm font-semibold active:scale-[0.99] transition cursor-pointer">
+                I See the Target — Tap Screen or Press Spacebar
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Kinetic Test Parameters & VF Findings / Upload -->
+        <section class="lg:col-span-4 space-y-4">
+          <!-- Kinetic Test Parameters -->
+          <div class="surface-card rounded-2xl p-4 space-y-3.5 text-xs">
+            <div>
+              <h2 class="text-sm font-semibold leading-tight">Kinetic Test Settings</h2>
+              <p class="text-xs text-muted">Customize target, background, speed &amp; meridian count</p>
+            </div>
+
+            <!-- 8 or 12 Quadrants / Meridians -->
+            <div class="space-y-1.5">
+              <label class="font-medium text-muted block">Tested Quadrants / Meridians</label>
+              <div class="seg-track grid grid-cols-2 gap-1">
+                <button type="button" data-vfsectors="8" class="vfsector-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="true">8 Sectors (45°)</button>
+                <button type="button" data-vfsectors="12" class="vfsector-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">12 Sectors (30°)</button>
+              </div>
+            </div>
+
+            <!-- Speed -->
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-muted font-medium">Movement Speed</span>
+                <span id="vfSpeedVal" class="font-mono font-semibold">3.0 °/s</span>
+              </div>
+              <input id="vfSpeedRange" type="range" min="1" max="8" step="0.5" value="3" class="w-full" />
+              <div class="flex justify-between text-[11px] text-muted">
+                <span>1.0 °/s (Very slow)</span>
+                <span>8.0 °/s (Fast)</span>
+              </div>
+            </div>
+
+            <!-- Target Color -->
+            <div class="space-y-1.5">
+              <label class="font-medium text-muted block">Circle Color</label>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-vftargetcolor="#ffffff" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="true">
+                  <span class="w-3 h-3 rounded-full inline-block border border-neutral-400" style="background:#ffffff;"></span>White
+                </button>
+                <button type="button" data-vftargetcolor="#facc15" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                  <span class="w-3 h-3 rounded-full inline-block" style="background:#facc15;"></span>Yellow
+                </button>
+                <button type="button" data-vftargetcolor="#ef4444" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                  <span class="w-3 h-3 rounded-full inline-block" style="background:#ef4444;"></span>Red
+                </button>
+                <button type="button" data-vftargetcolor="#38bdf8" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                  <span class="w-3 h-3 rounded-full inline-block" style="background:#38bdf8;"></span>Cyan
+                </button>
+                <button type="button" data-vftargetcolor="#4ade80" class="vftargetcolor-btn swatch-btn px-2 py-1 rounded-lg text-xs" aria-pressed="false">
+                  <span class="w-3 h-3 rounded-full inline-block" style="background:#4ade80;"></span>Green
+                </button>
+              </div>
+            </div>
+
+            <!-- Background Color -->
+            <div class="space-y-1.5">
+              <label class="font-medium text-muted block">Background Color</label>
+              <div class="seg-track grid grid-cols-4 gap-1">
+                <button type="button" data-vfbg="#000000" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="true">Black</button>
+                <button type="button" data-vfbg="#111827" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Slate</button>
+                <button type="button" data-vfbg="#5a6069" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Gray</button>
+                <button type="button" data-vfbg="#f1f5f9" class="vfbg-btn seg-btn no-check px-1.5 py-1 rounded-lg text-xs" aria-pressed="false">Light</button>
+              </div>
+            </div>
+
+            <!-- Target Size -->
+            <div class="space-y-1.5">
+              <label class="font-medium text-muted block">Target Circle Size</label>
+              <div class="seg-track grid grid-cols-3 gap-1">
+                <button type="button" data-vfsize="small" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Small</button>
+                <button type="button" data-vfsize="medium" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="true">Medium</button>
+                <button type="button" data-vfsize="large" class="vfsize-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Large</button>
+              </div>
+            </div>
+
+            <label class="toggle-pill text-xs">
+              <input id="vfShowGridToggle" type="checkbox" class="accent-[var(--primary,#2563eb)] w-3.5 h-3.5" />
+              <span class="font-medium">Show 10°/20°/30° reference rings</span>
+            </label>
+          </div>
+
+          <!-- VF Findings & Border Treatment Launcher -->
+          <div class="surface-card rounded-2xl p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold">Active Visual Field Map</h2>
+              <span id="vfFindingsBadge" class="font-mono px-2 py-0.5 rounded surface-subtle text-muted">None</span>
+            </div>
+
+            <div id="vfFindingsSummary" class="text-xs text-muted leading-relaxed">
+              Complete the kinetic VF test or upload an existing visual field file (JSON or CSV) to enable VF-guided border treatment.
+            </div>
+
+            <div id="vfMeridianGrid" class="hidden grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+
+            <div class="space-y-2 pt-2 border-t border-[var(--border,#cbd5e1)]">
+              <button id="btnVfStartBorderTreatment" type="button" disabled class="w-full py-2 px-3 rounded-xl btn-primary text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                Use for VF Border Treatment
+              </button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnVfUpload" type="button" class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer">Upload VF File</button>
+                <button id="btnVfDownloadJson" type="button" disabled class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45">Export JSON</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnVfDownloadCsv" type="button" disabled class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45">Export CSV</button>
+                <button id="btnVfLoadSample" type="button" class="btn-ghost py-1.5 px-2.5 rounded-lg text-xs font-medium cursor-pointer">Sample Hemi VF</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
     <!-- ===================== VIEW 2: ACTIVE SESSION ===================== -->
     <main id="viewSession" class="hidden space-y-3">
       <div id="canvasShell" class="canvas-shell surface-card rounded-2xl overflow-hidden flex flex-col">
@@ -685,10 +895,11 @@
                   <label class="font-semibold">Zone Focus</label>
                   <span id="drawerZoneReadout" class="font-mono text-muted">4° – 27°</span>
                 </div>
-                <div class="seg-track grid grid-cols-3 gap-1">
+                <div class="seg-track grid grid-cols-2 gap-1">
                   <button type="button" data-zone="full" class="zone-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="true">Full</button>
                   <button type="button" data-zone="border" class="zone-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Border</button>
                   <button type="button" data-zone="periphery" class="zone-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Periphery</button>
+                  <button type="button" data-zone="vf-border" class="zone-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">VF Border</button>
                 </div>
 
                 <div id="drawerBorderDegreeControls" class="hidden surface-subtle rounded-xl p-2.5 space-y-2.5">
@@ -712,6 +923,22 @@
                     </div>
                     <input id="drawerBorderWidthRange" type="range" min="1" max="30" step="0.5" value="8" class="w-full" />
                   </div>
+                </div>
+
+                <div id="drawerVfBorderControls" class="hidden surface-subtle rounded-xl p-2.5 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-muted">VF Border Width</span>
+                    <div class="flex items-center gap-1">
+                      <input id="drawerVfBorderWidthInput" type="number" min="1" max="15" step="0.5" value="4" class="deg-input" />
+                      <span class="font-mono text-muted">°</span>
+                    </div>
+                  </div>
+                  <input id="drawerVfBorderWidthRange" type="range" min="1" max="15" step="0.5" value="4" class="w-full" />
+                  <div class="seg-track grid grid-cols-2 gap-1">
+                    <button type="button" data-vfalign="centered" class="vfalign-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="true">Centered</button>
+                    <button type="button" data-vfalign="blind" class="vfalign-btn seg-btn no-check px-2 py-1 rounded-lg text-xs" aria-pressed="false">Blind Side</button>
+                  </div>
+                  <button id="btnUploadVfDrawer" type="button" class="w-full btn-ghost py-1.5 px-2 rounded-lg text-xs font-medium cursor-pointer">Upload Alternate VF File</button>
                 </div>
               </div>
 
@@ -990,14 +1217,18 @@
 
       const SIZE_LABELS = { variable: 'Variable', small: 'Small', medium: 'Medium', large: 'Large' };
 
+      const VF_STORAGE_KEY = 'vf_stimulator_vf_profile_v1';
+
       // =========================================================
       // APPLICATION STATE
       // =========================================================
       const config = {
         field: 'left-hemi',
-        zone: 'full',              // 'full' | 'border' | 'periphery'
+        zone: 'full',              // 'full' | 'border' | 'periphery' | 'vf-border'
         borderStartDeg: 2.0,       // Start eccentricity from 0° center (degrees)
         borderWidthDeg: 8.0,       // Width of border band (degrees)
+        vfBorderWidthDeg: 4.0,     // Adjustable width around VF loss edge (degrees)
+        vfBorderAlign: 'centered', // 'centered' | 'blind'
         mode: 'tapping',           // 'tapping' | 'orientation'
         shape: 'mixed',            // 'mixed' | 'circle' | 'ring' | 'checker' | 'star'
         tapInput: 'direct',        // 'direct' | 'fixation'
@@ -1018,6 +1249,20 @@
         guides: false
       };
 
+      const vfTestConfig = {
+        sectors: 8,               // 8 (45°) or 12 (30°)
+        speedDegPerSec: 3.0,      // Slow peripheral-to-central speed (°/s)
+        targetColor: '#ffffff',   // Default white circle
+        bgColor: '#000000',       // Default black background
+        sizeMode: 'medium',       // 'small' | 'medium' | 'large'
+        showGrid: false
+      };
+
+      let vfProfile = null;       // Active VF map: { name, source, createdAt, meridians: [{angleDeg, radiusDeg}] }
+      let vfTest = null;          // Active kinetic VF test run
+      let vfAnimFrameId = null;
+      let vfItiTimer = null;
+
       let session = null;
       let lastCompletedSession = null;
       let animFrameId = null;
@@ -1035,18 +1280,21 @@
 
       const views = {
         setup: $('viewSetup'),
+        vf: $('viewVF'),
         session: $('viewSession'),
         results: $('viewResults'),
         history: $('viewHistory')
       };
       const navBtns = {
         setup: $('navSetup'),
+        vf: $('navVF'),
         session: $('navSession'),
         results: $('navResults'),
         history: $('navHistory')
       };
 
       const fieldPreviewCanvas = $('fieldPreviewCanvas');
+      const vfCanvas = $('vfCanvas');
       const stimCanvas = $('stimCanvas');
       const resultsMapCanvas = $('resultsMapCanvas');
 
@@ -1139,6 +1387,10 @@
       }
 
       function getZoneSummaryText(cfg) {
+        if (cfg.zone === 'vf-border') {
+          const w = fmtDeg(cfg.vfBorderWidthDeg ?? 4);
+          return vfProfile ? `VF Edge (${w} wide)` : `VF Edge (No VF)`;
+        }
         const { startDeg, endDeg } = getEffectiveEccRange(cfg);
         if (cfg.zone === 'border') {
           return `Border ${fmtDeg(startDeg)}–${fmtDeg(endDeg)}`;
@@ -1163,9 +1415,17 @@
         return [0, Math.PI * 2];
       }
 
-      // Convert degrees (xDeg, yDeg) to canvas pixels using isotropic scale based on half-min-dimension or half-width
+      // Standard clinical perimetry polar coordinates: 0° = Right, 90° = Up, 180° = Left, 270° = Down
+      function polarDegToXY(angleDeg, radiusDeg) {
+        const rad = (angleDeg * Math.PI) / 180;
+        return {
+          xDeg: Math.cos(rad) * radiusDeg,
+          yDeg: -Math.sin(rad) * radiusDeg
+        };
+      }
+
+      // Convert degrees (xDeg, yDeg) to canvas pixels using isotropic scale based on half-min-dimension
       function getDegreeScale(w, h) {
-        // Map 30° to 92% of the limiting half-axis so 30° rings fit cleanly inside the viewport
         const pxPerDeg = (Math.min(w, h) * 0.46) / MAX_FIELD_DEG;
         return { cx: w / 2, cy: h / 2, pxPerDeg };
       }
@@ -1178,18 +1438,96 @@
         };
       }
 
+      // =========================================================
+      // VISUAL FIELD (VF) PROFILE INTERPOLATION & LOSS-EDGE SAMPLING
+      // =========================================================
+      function getVfRadiusAtAngle(profile, angleDeg) {
+        if (!profile || !Array.isArray(profile.meridians) || profile.meridians.length === 0) return MAX_FIELD_DEG;
+        const pts = profile.meridians;
+        const a = ((angleDeg % 360) + 360) % 360;
+        if (pts.length === 1) return pts[0].radiusDeg;
+
+        // Find bracketing meridians in circular [0, 360)
+        let prev = pts[pts.length - 1];
+        let next = pts[0];
+        for (let i = 0; i < pts.length; i++) {
+          if (pts[i].angleDeg >= a) {
+            next = pts[i];
+            prev = i === 0 ? pts[pts.length - 1] : pts[i - 1];
+            break;
+          }
+        }
+        let span = next.angleDeg - prev.angleDeg;
+        if (span <= 0) span += 360;
+        let offset = a - prev.angleDeg;
+        if (offset < 0) offset += 360;
+        const t = span > 0 ? Math.max(0, Math.min(1, offset / span)) : 0;
+        return prev.radiusDeg + t * (next.radiusDeg - prev.radiusDeg);
+      }
+
+      function getVfLossAngles(profile) {
+        // Sample every 2° around 360° and find angles where the isopter is contracted (< 26°)
+        const lossAngles = [];
+        const allAngles = [];
+        for (let a = 0; a < 360; a += 2) {
+          const r = getVfRadiusAtAngle(profile, a);
+          allAngles.push({ angleDeg: a, rEdge: r });
+          if (r < 26.0) {
+            lossAngles.push({ angleDeg: a, rEdge: r });
+          }
+        }
+        return lossAngles.length > 0 ? lossAngles : allAngles;
+      }
+
+      function getVfBandAtRadius(rEdge, cfg) {
+        const w = Math.max(1, Math.min(15, Number(cfg.vfBorderWidthDeg ?? 4)));
+        const align = cfg.vfBorderAlign || 'centered';
+        let rIn, rOut;
+        if (align === 'blind') {
+          rIn = Math.max(1.5, rEdge);
+          rOut = Math.min(MAX_FIELD_DEG - 1, rEdge + w);
+        } else {
+          rIn = Math.max(1.5, rEdge - w / 2);
+          rOut = Math.min(MAX_FIELD_DEG - 1, rEdge + w / 2);
+        }
+        if (rOut <= rIn) rOut = Math.min(MAX_FIELD_DEG - 0.5, rIn + 1.0);
+        return { rIn, rOut };
+      }
+
+      function sampleVfBorderPositionDeg(cfg, profile) {
+        const candidates = getVfLossAngles(profile);
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const angleDeg = (pick.angleDeg + (Math.random() * 2 - 1) + 360) % 360;
+        const rEdge = getVfRadiusAtAngle(profile, angleDeg);
+        const { rIn, rOut } = getVfBandAtRadius(rEdge, cfg);
+        const r = rIn + Math.random() * (rOut - rIn);
+        const xy = polarDegToXY(angleDeg, r);
+        return { xDeg: xy.xDeg, yDeg: xy.yDeg, eccDeg: r };
+      }
+
+      function getFixedVfOrientationPositionDeg(cfg, profile) {
+        const candidates = getVfLossAngles(profile);
+        const pick = candidates[Math.floor(candidates.length / 2)];
+        const rEdge = getVfRadiusAtAngle(profile, pick.angleDeg);
+        const { rIn, rOut } = getVfBandAtRadius(rEdge, cfg);
+        const r = (rIn + rOut) / 2;
+        const xy = polarDegToXY(pick.angleDeg, r);
+        return { xDeg: xy.xDeg, yDeg: xy.yDeg, eccDeg: r };
+      }
+
       function sampleStimulusPositionDeg(cfg) {
+        if (cfg.zone === 'vf-border' && vfProfile) {
+          return sampleVfBorderPositionDeg(cfg, vfProfile);
+        }
         const { startDeg, endDeg } = getEffectiveEccRange(cfg);
         if (isHemianopsia(cfg.field)) {
           const sign = cfg.field === 'left-hemi' ? -1 : 1;
           const absX = startDeg + Math.random() * (endDeg - startDeg);
-          // Vertical spread within the circular 30° field (clamped nicely inside viewport)
           const maxY = Math.min(23, Math.sqrt(Math.max(36, MAX_FIELD_DEG * MAX_FIELD_DEG - absX * absX)));
           const yDeg = (Math.random() * 2 - 1) * maxY * 0.85;
           const xDeg = sign * absX;
           return { xDeg, yDeg, eccDeg: Math.hypot(xDeg, yDeg) };
         } else {
-          // Quadrantanopsia: sample uniformly in area across the annular sector [startDeg, endDeg]
           const [a0, a1] = getQuadrantAngles(cfg.field);
           const angle = a0 + Math.random() * (a1 - a0);
           const rSq = startDeg * startDeg + Math.random() * (endDeg * endDeg - startDeg * startDeg);
@@ -1201,6 +1539,9 @@
       }
 
       function getFixedOrientationPositionDeg(cfg) {
+        if (cfg.zone === 'vf-border' && vfProfile) {
+          return getFixedVfOrientationPositionDeg(cfg, vfProfile);
+        }
         const { startDeg, endDeg } = getEffectiveEccRange(cfg);
         const mid = (startDeg + endDeg) / 2;
         if (isHemianopsia(cfg.field)) {
@@ -1213,7 +1554,91 @@
         }
       }
 
-      function drawDegreeGridAndZone(ctx, w, h, cfg, theme, drawZoneShade = true) {
+      function drawVfOverlay(ctx, w, h, profile, cfg, theme, showBorderBand = true) {
+        if (!profile || !profile.meridians || profile.meridians.length < 3) return;
+        const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
+        const steps = 180;
+
+        ctx.save();
+        // 1. Shade intact visual field polygon inside isopter
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * 360;
+          const r = getVfRadiusAtAngle(profile, a);
+          const xy = polarDegToXY(a, r);
+          const px = cx + xy.xDeg * pxPerDeg;
+          const py = cy + xy.yDeg * pxPerDeg;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = (cfg && cfg.canvasBg === 'light') ? 'rgba(34, 197, 94, 0.12)' : 'rgba(74, 222, 128, 0.13)';
+        ctx.fill();
+        ctx.strokeStyle = (cfg && cfg.canvasBg === 'light') ? 'rgba(22, 163, 74, 0.85)' : 'rgba(74, 222, 128, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // 2. Shade VF-guided border treatment ribbon along loss edges
+        if (showBorderBand && cfg) {
+          const lossAngles = getVfLossAngles(profile);
+          const lossSet = new Set(lossAngles.map(o => o.angleDeg));
+          const ribbonFill = (cfg.canvasBg === 'light') ? 'rgba(37, 99, 235, 0.24)' : 'rgba(56, 189, 248, 0.28)';
+          const ribbonStroke = (cfg.canvasBg === 'light') ? 'rgba(37, 99, 235, 0.72)' : 'rgba(56, 189, 248, 0.80)';
+
+          // Draw contiguous angular arcs of the loss edge ribbon
+          let arcStart = null;
+          const arcs = [];
+          for (let a = 0; a < 360; a += 2) {
+            if (lossSet.has(a)) {
+              if (arcStart === null) arcStart = a;
+            } else if (arcStart !== null) {
+              arcs.push([arcStart, a - 2]);
+              arcStart = null;
+            }
+          }
+          if (arcStart !== null) arcs.push([arcStart, 358]);
+
+          ctx.fillStyle = ribbonFill;
+          ctx.strokeStyle = ribbonStroke;
+          ctx.lineWidth = 1.25;
+
+          arcs.forEach(([a0, a1]) => {
+            ctx.beginPath();
+            for (let a = a0; a <= a1; a += 2) {
+              const rEdge = getVfRadiusAtAngle(profile, a);
+              const { rOut } = getVfBandAtRadius(rEdge, cfg);
+              const xy = polarDegToXY(a, rOut);
+              const px = cx + xy.xDeg * pxPerDeg;
+              const py = cy + xy.yDeg * pxPerDeg;
+              if (a === a0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            for (let a = a1; a >= a0; a -= 2) {
+              const rEdge = getVfRadiusAtAngle(profile, a);
+              const { rIn } = getVfBandAtRadius(rEdge, cfg);
+              const xy = polarDegToXY(a, rIn);
+              const px = cx + xy.xDeg * pxPerDeg;
+              const py = cy + xy.yDeg * pxPerDeg;
+              ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+
+        // 3. Plot measured meridian vertices
+        profile.meridians.forEach((m) => {
+          const xy = polarDegToXY(m.angleDeg, m.radiusDeg);
+          const px = cx + xy.xDeg * pxPerDeg;
+          const py = cy + xy.yDeg * pxPerDeg;
+          ctx.fillStyle = m.radiusDeg < 26 ? '#f59e0b' : '#22c55e';
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawDegreeGridAndZone(ctx, w, h, cfg, theme, drawZoneShade = true, profileOverride = null) {
         const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
 
         // Concentric degree rings (10°, 20°, 30°)
@@ -1226,7 +1651,6 @@
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Tiny crisp degree label along horizontal axis
           ctx.fillStyle = theme.text;
           ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
           ctx.textAlign = 'center';
@@ -1243,6 +1667,13 @@
         ctx.setLineDash([]);
 
         if (drawZoneShade) {
+          const activeProfile = profileOverride || vfProfile;
+          if (cfg.zone === 'vf-border' && activeProfile) {
+            drawVfOverlay(ctx, w, h, activeProfile, cfg, theme, true);
+            ctx.restore();
+            return;
+          }
+
           const { startDeg, endDeg } = getEffectiveEccRange(cfg);
           const accentFill = (cfg.canvasBg === 'light') ? 'rgba(37, 99, 235, 0.16)' : 'rgba(56, 189, 248, 0.20)';
           const accentStroke = (cfg.canvasBg === 'light') ? 'rgba(37, 99, 235, 0.7)' : 'rgba(56, 189, 248, 0.78)';
@@ -1306,32 +1737,47 @@
 
         drawDegreeGridAndZone(ctx, w, h, config, theme, true);
 
-        // Draw 3 illustrative mini-targets inside the active zone
-        const { startDeg, endDeg } = getEffectiveEccRange(config);
-        const mid = (startDeg + endDeg) / 2;
-        const span = Math.max(1, endDeg - startDeg);
         let previewPts = [];
-        if (isHemianopsia(config.field)) {
-          const sign = config.field === 'left-hemi' ? -1 : 1;
-          previewPts = [
-            { xDeg: sign * (startDeg + span * 0.30), yDeg: -10, c: 'yellow', orient: 'vertical' },
-            { xDeg: sign * (startDeg + span * 0.65), yDeg: 1,   c: 'cyan',   orient: 'horizontal' },
-            { xDeg: sign * (startDeg + span * 0.45), yDeg: 11,  c: 'red',    orient: 'vertical' }
+        if (config.zone === 'vf-border' && vfProfile) {
+          const lossAngles = getVfLossAngles(vfProfile);
+          const idxs = [
+            Math.floor(lossAngles.length * 0.2),
+            Math.floor(lossAngles.length * 0.5),
+            Math.floor(lossAngles.length * 0.8)
           ];
+          const cols = ['yellow', 'cyan', 'red'];
+          const orients = ['vertical', 'horizontal', 'vertical'];
+          previewPts = idxs.map((idx, i) => {
+            const item = lossAngles[Math.min(idx, lossAngles.length - 1)];
+            const { rIn, rOut } = getVfBandAtRadius(item.rEdge, config);
+            const xy = polarDegToXY(item.angleDeg, (rIn + rOut) / 2);
+            return { xDeg: xy.xDeg, yDeg: xy.yDeg, c: cols[i], orient: orients[i] };
+          });
         } else {
-          const [a0, a1] = getQuadrantAngles(config.field);
-          const da = a1 - a0;
-          const specs = [
-            { a: a0 + da * 0.25, r: startDeg + span * 0.40, c: 'yellow', orient: 'vertical' },
-            { a: a0 + da * 0.55, r: startDeg + span * 0.68, c: 'cyan',   orient: 'horizontal' },
-            { a: a0 + da * 0.78, r: startDeg + span * 0.38, c: 'red',    orient: 'vertical' }
-          ];
-          previewPts = specs.map(s => ({
-            xDeg: Math.cos(s.a) * s.r,
-            yDeg: Math.sin(s.a) * s.r,
-            c: s.c,
-            orient: s.orient
-          }));
+          const { startDeg, endDeg } = getEffectiveEccRange(config);
+          const span = Math.max(1, endDeg - startDeg);
+          if (isHemianopsia(config.field)) {
+            const sign = config.field === 'left-hemi' ? -1 : 1;
+            previewPts = [
+              { xDeg: sign * (startDeg + span * 0.30), yDeg: -10, c: 'yellow', orient: 'vertical' },
+              { xDeg: sign * (startDeg + span * 0.65), yDeg: 1,   c: 'cyan',   orient: 'horizontal' },
+              { xDeg: sign * (startDeg + span * 0.45), yDeg: 11,  c: 'red',    orient: 'vertical' }
+            ];
+          } else {
+            const [a0, a1] = getQuadrantAngles(config.field);
+            const da = a1 - a0;
+            const specs = [
+              { a: a0 + da * 0.25, r: startDeg + span * 0.40, c: 'yellow', orient: 'vertical' },
+              { a: a0 + da * 0.55, r: startDeg + span * 0.68, c: 'cyan',   orient: 'horizontal' },
+              { a: a0 + da * 0.78, r: startDeg + span * 0.38, c: 'red',    orient: 'vertical' }
+            ];
+            previewPts = specs.map(s => ({
+              xDeg: Math.cos(s.a) * s.r,
+              yDeg: Math.sin(s.a) * s.r,
+              c: s.c,
+              orient: s.orient
+            }));
+          }
         }
 
         previewPts.forEach((pt, idx) => {
@@ -1475,11 +1921,503 @@
       }
 
       // =========================================================
+      // VF PROFILE STORAGE, FILE UPLOAD / EXPORT & FINDINGS UI
+      // =========================================================
+      function loadStoredVfProfile() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(VF_STORAGE_KEY) || 'null');
+          if (raw && Array.isArray(raw.meridians) && raw.meridians.length >= 4) {
+            vfProfile = raw;
+          }
+        } catch {}
+      }
+
+      function setActiveVfProfile(profile, statusMsg) {
+        if (!profile || !Array.isArray(profile.meridians) || profile.meridians.length < 4) return;
+        profile.meridians = profile.meridians
+          .map(m => ({
+            angleDeg: ((Number(m.angleDeg) % 360) + 360) % 360,
+            radiusDeg: Math.max(0, Math.min(MAX_FIELD_DEG, Number(m.radiusDeg)))
+          }))
+          .sort((a, b) => a.angleDeg - b.angleDeg);
+
+        vfProfile = profile;
+        try {
+          localStorage.setItem(VF_STORAGE_KEY, JSON.stringify(vfProfile));
+        } catch {}
+
+        if (statusMsg) {
+          const el = $('vfUploadStatus');
+          el.textContent = statusMsg;
+          el.style.color = '#16a34a';
+          el.classList.remove('hidden');
+        }
+        renderVfFindingsUI();
+        syncAllControlsFromConfig();
+      }
+
+      function computeVfStats(profile) {
+        if (!profile || !profile.meridians.length) return null;
+        const n = profile.meridians.length;
+        const meanR = profile.meridians.reduce((acc, m) => acc + m.radiusDeg, 0) / n;
+        // Area % relative to full 30° circle
+        let area = 0;
+        for (let i = 0; i < n; i++) {
+          const m1 = profile.meridians[i];
+          const m2 = profile.meridians[(i + 1) % n];
+          let dTheta = m2.angleDeg - m1.angleDeg;
+          if (dTheta <= 0) dTheta += 360;
+          area += 0.5 * m1.radiusDeg * m2.radiusDeg * Math.sin((dTheta * Math.PI) / 180);
+        }
+        const fullArea = Math.PI * MAX_FIELD_DEG * MAX_FIELD_DEG;
+        const intactPct = Math.max(0, Math.min(100, Math.round((area / fullArea) * 100)));
+        const lossCount = profile.meridians.filter(m => m.radiusDeg < 26).length;
+        return { meanR, intactPct, lossCount, count: n };
+      }
+
+      function renderVfFindingsUI() {
+        const badge = $('vfFindingsBadge');
+        const summary = $('vfFindingsSummary');
+        const grid = $('vfMeridianGrid');
+        const btnTreat = $('btnVfStartBorderTreatment');
+        const btnJson = $('btnVfDownloadJson');
+        const btnCsv = $('btnVfDownloadCsv');
+
+        if (!vfProfile) {
+          badge.textContent = 'None';
+          summary.textContent = 'Complete the kinetic VF test or upload an existing visual field file (JSON or CSV) to enable VF-guided border treatment.';
+          grid.classList.add('hidden');
+          grid.innerHTML = '';
+          btnTreat.disabled = true;
+          btnJson.disabled = true;
+          btnCsv.disabled = true;
+          return;
+        }
+
+        const st = computeVfStats(vfProfile);
+        badge.textContent = `${st.count} meridians`;
+        summary.innerHTML = `<strong>${vfProfile.name}</strong> · Intact field: <strong>${st.intactPct}%</strong> · Mean edge: <strong>${st.meanR.toFixed(1)}°</strong> · ${st.lossCount} loss sector${st.lossCount === 1 ? '' : 's'} detected.`;
+        grid.classList.remove('hidden');
+        grid.innerHTML = vfProfile.meridians.map(m => {
+          const isLoss = m.radiusDeg < 26;
+          return `
+            <div class="flex items-center justify-between px-2 py-1 rounded-lg surface-subtle font-mono text-[11px]">
+              <span class="text-muted">${Math.round(m.angleDeg)}°</span>
+              <span class="font-semibold" style="color:${isLoss ? '#d97706' : '#16a34a'}">${m.radiusDeg.toFixed(1)}°</span>
+            </div>
+          `;
+        }).join('');
+
+        btnTreat.disabled = false;
+        btnJson.disabled = false;
+        btnCsv.disabled = false;
+      }
+
+      function parseVfFileText(filename, text) {
+        const trimmed = text.trim();
+        let meridians = [];
+        let name = filename.replace(/\.[^.]+$/, '');
+
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          const parsed = JSON.parse(trimmed);
+          const arr = Array.isArray(parsed)
+            ? parsed
+            : (parsed.meridians || parsed.points || parsed.data || []);
+          if (parsed.name && typeof parsed.name === 'string') name = parsed.name;
+          meridians = arr.map(item => {
+            if (Array.isArray(item) && item.length >= 2) {
+              return { angleDeg: Number(item[0]), radiusDeg: Number(item[1]) };
+            }
+            return {
+              angleDeg: Number(item.angleDeg ?? item.angle ?? item.meridian ?? item.theta),
+              radiusDeg: Number(item.radiusDeg ?? item.radius ?? item.eccDeg ?? item.eccentricity ?? item.deg)
+            };
+          }).filter(m => Number.isFinite(m.angleDeg) && Number.isFinite(m.radiusDeg));
+        } else {
+          // CSV / TXT: angle_deg,radius_deg
+          const lines = trimmed.split(/\r?\n/);
+          lines.forEach(line => {
+            const clean = line.trim();
+            if (!clean || clean.startsWith('#')) return;
+            const parts = clean.split(/[,\t; ]+/).map(s => s.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+              const a = parseFloat(parts[0]);
+              const r = parseFloat(parts[1]);
+              if (Number.isFinite(a) && Number.isFinite(r)) {
+                meridians.push({ angleDeg: a, radiusDeg: r });
+              }
+            }
+          });
+        }
+
+        if (meridians.length < 4) {
+          throw new Error('Need at least 4 valid (angle, radius) entries in JSON or CSV format.');
+        }
+
+        return {
+          name,
+          source: 'upload',
+          createdAt: new Date().toISOString(),
+          meridians
+        };
+      }
+
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportVfJson() {
+        if (!vfProfile) return;
+        triggerDownload('visual-field-profile.json', JSON.stringify(vfProfile, null, 2), 'application/json');
+      }
+
+      function exportVfCsv() {
+        if (!vfProfile) return;
+        const lines = ['angle_deg,radius_deg', ...vfProfile.meridians.map(m => `${m.angleDeg},${m.radiusDeg.toFixed(1)}`)];
+        triggerDownload('visual-field-profile.csv', lines.join('\n'), 'text/csv;charset=utf-8;');
+      }
+
+      function downloadVfCsvTemplate() {
+        const sample = [
+          '# Visual Field Profile (0°=Right, 90°=Up, 180°=Left, 270°=Down; radius in degrees 0-30)',
+          'angle_deg,radius_deg',
+          '0,28.0',
+          '45,27.0',
+          '90,26.0',
+          '135,7.5',
+          '180,4.5',
+          '225,6.5',
+          '270,25.5',
+          '315,27.5'
+        ].join('\n');
+        triggerDownload('sample-visual-field-template.csv', sample, 'text/csv;charset=utf-8;');
+      }
+
+      function loadSampleHemiVf() {
+        setActiveVfProfile({
+          name: 'Sample Left Hemianopsia VF',
+          source: 'sample',
+          createdAt: new Date().toISOString(),
+          meridians: [
+            { angleDeg: 0,   radiusDeg: 28.0 },
+            { angleDeg: 45,  radiusDeg: 27.0 },
+            { angleDeg: 90,  radiusDeg: 25.5 },
+            { angleDeg: 135, radiusDeg: 7.5  },
+            { angleDeg: 180, radiusDeg: 4.5  },
+            { angleDeg: 225, radiusDeg: 6.5  },
+            { angleDeg: 270, radiusDeg: 25.0 },
+            { angleDeg: 315, radiusDeg: 27.5 }
+          ]
+        }, 'Loaded sample Left Hemianopsia VF (8 meridians).');
+      }
+
+      // =========================================================
+      // KINETIC VISUAL FIELD (VF) TEST ENGINE
+      // =========================================================
+      function clearVfTimers() {
+        if (vfItiTimer) { clearTimeout(vfItiTimer); vfItiTimer = null; }
+      }
+
+      function getVfCanvasTheme() {
+        const isLight = vfTestConfig.bgColor === '#f1f5f9';
+        return {
+          bg: vfTestConfig.bgColor,
+          grid: isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.14)',
+          text: isLight ? 'rgba(15,23,42,0.52)' : 'rgba(255,255,255,0.50)',
+          fix: isLight ? '#0f172a' : '#f8fafc',
+          fixRing: isLight ? 'rgba(15,23,42,0.32)' : 'rgba(248,250,252,0.34)'
+        };
+      }
+
+      function showVfToast(text, kind) {
+        const el = $('vfToast');
+        el.className = 'pointer-events-none absolute top-3 left-1/2 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-md z-10 feedback-pop';
+        el.style.background = kind === 'hit' ? '#16a34a' : kind === 'miss' ? '#d97706' : '#334155';
+        el.style.color = '#ffffff';
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      function prepareVfTest(autoStart = false) {
+        clearVfTimers();
+        const count = vfTestConfig.sectors;
+        const stepDeg = 360 / count;
+        const angles = [];
+        for (let i = 0; i < count; i++) angles.push(i * stepDeg);
+        // Shuffle meridian order so patient cannot anticipate direction
+        for (let i = angles.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [angles[i], angles[j]] = [angles[j], angles[i]];
+        }
+
+        vfTest = {
+          state: 'ready', // 'ready' | 'iti' | 'moving' | 'paused' | 'done'
+          queue: angles,
+          total: count,
+          completed: [],
+          current: null,
+          lastFrameTs: null,
+          ripples: []
+        };
+
+        updateVfHud();
+        $('btnVfPause').textContent = 'Pause';
+        $('btnVfOverlayUseBorder').classList.add('hidden');
+
+        if (autoStart) {
+          $('vfOverlay').classList.add('hidden');
+          scheduleNextVfMeridian(500);
+        } else {
+          $('vfOverlayTitle').textContent = 'Kinetic Visual Field Test';
+          $('vfOverlayDesc').textContent = `Keep your eyes fixed on the central cross (+). A circle will move slowly inward from the outer edge across ${count} meridians at ${vfTestConfig.speedDegPerSec.toFixed(1)} °/s. Tap anywhere on the screen (or press Spacebar) the instant you see it.`;
+          $('btnVfOverlayStart').textContent = 'Start VF Test';
+          $('vfOverlay').classList.remove('hidden');
+        }
+      }
+
+      function updateVfHud() {
+        const total = vfTest ? vfTest.total : vfTestConfig.sectors;
+        const done = vfTest ? vfTest.completed.length : 0;
+        const currentStep = vfTest && vfTest.current ? done + 1 : done;
+        $('vfHudStep').textContent = String(Math.min(currentStep, total));
+        $('vfHudTotal').textContent = String(total);
+        $('vfHudSpeed').textContent = `${vfTestConfig.speedDegPerSec.toFixed(1)} °/s`;
+        $('vfProgress').style.width = `${Math.min(100, (done / total) * 100)}%`;
+
+        let status = 'Ready';
+        if (vfTest) {
+          if (vfTest.state === 'moving') status = 'Target moving inward…';
+          else if (vfTest.state === 'iti') status = 'Next meridian…';
+          else if (vfTest.state === 'paused') status = 'Paused';
+          else if (vfTest.state === 'done') status = 'Complete';
+        }
+        $('vfHudStatus').textContent = status;
+      }
+
+      function scheduleNextVfMeridian(delayMs) {
+        clearVfTimers();
+        if (!vfTest || vfTest.state === 'paused' || vfTest.state === 'done') return;
+        if (vfTest.queue.length === 0) {
+          finishVfTest();
+          return;
+        }
+        vfTest.state = 'iti';
+        vfTest.current = null;
+        updateVfHud();
+        const wait = delayMs != null ? delayMs : (700 + Math.random() * 500);
+        vfItiTimer = setTimeout(launchVfMeridian, wait);
+      }
+
+      function launchVfMeridian() {
+        if (!vfTest || vfTest.state === 'paused' || vfTest.state === 'done') return;
+        if (vfTest.queue.length === 0) {
+          finishVfTest();
+          return;
+        }
+        const angleDeg = vfTest.queue.shift();
+        vfTest.current = {
+          angleDeg,
+          radiusDeg: MAX_FIELD_DEG,
+          startedAt: performance.now()
+        };
+        vfTest.lastFrameTs = performance.now();
+        vfTest.state = 'moving';
+        updateVfHud();
+        playTone('onset');
+      }
+
+      function recordVfResponse(reachedCenter = false) {
+        if (!vfTest || vfTest.state !== 'moving' || !vfTest.current) return;
+        const angleDeg = vfTest.current.angleDeg;
+        const detectedR = reachedCenter ? 0 : Math.max(0, Math.min(MAX_FIELD_DEG, Number(vfTest.current.radiusDeg.toFixed(1))));
+
+        vfTest.completed.push({ angleDeg, radiusDeg: detectedR });
+        const xy = polarDegToXY(angleDeg, detectedR);
+        vfTest.ripples.push({ xDeg: xy.xDeg, yDeg: xy.yDeg, start: performance.now(), hit: !reachedCenter });
+        vfTest.current = null;
+
+        if (reachedCenter) {
+          playTone('miss');
+          showVfToast(`${Math.round(angleDeg)}° meridian: not seen (0°)`, 'miss');
+        } else {
+          playTone('hit');
+          showVfToast(`Seen at ${detectedR.toFixed(1)}° (${Math.round(angleDeg)}° meridian)`, 'hit');
+        }
+
+        updateVfHud();
+        if (vfTest.queue.length === 0) {
+          vfItiTimer = setTimeout(finishVfTest, 450);
+        } else {
+          scheduleNextVfMeridian();
+        }
+      }
+
+      function finishVfTest() {
+        clearVfTimers();
+        if (!vfTest) return;
+        vfTest.state = 'done';
+        vfTest.current = null;
+        updateVfHud();
+
+        const profile = {
+          name: `Kinetic VF (${vfTest.total} sectors)`,
+          source: 'kinetic',
+          createdAt: new Date().toISOString(),
+          meridians: vfTest.completed.slice()
+        };
+        setActiveVfProfile(profile, `Kinetic VF complete (${vfTest.total} sectors). Ready for VF Border treatment.`);
+        playTone('done');
+
+        const st = computeVfStats(vfProfile);
+        $('vfOverlayTitle').textContent = 'Visual Field Mapping Complete';
+        $('vfOverlayDesc').textContent = `Intact field: ${st.intactPct}% · Mean edge: ${st.meanR.toFixed(1)}° across ${st.count} meridians. You can now launch VF-Guided Border Treatment along the edge of field loss.`;
+        $('btnVfOverlayStart').textContent = 'Retest VF';
+        $('btnVfOverlayUseBorder').classList.remove('hidden');
+        $('vfOverlay').classList.remove('hidden');
+      }
+
+      function toggleVfPause() {
+        if (!vfTest || vfTest.state === 'done') return;
+        if (vfTest.state === 'paused' || vfTest.state === 'ready') {
+          vfTest.state = 'resuming';
+          $('vfOverlay').classList.add('hidden');
+          $('btnVfPause').textContent = 'Pause';
+          startVfRenderLoop();
+          if (vfTest.current) {
+            vfTest.lastFrameTs = performance.now();
+            vfTest.state = 'moving';
+            updateVfHud();
+          } else {
+            scheduleNextVfMeridian(420);
+          }
+        } else {
+          clearVfTimers();
+          vfTest.state = 'paused';
+          $('btnVfPause').textContent = 'Resume';
+          $('vfOverlayTitle').textContent = 'VF Test Paused';
+          $('vfOverlayDesc').textContent = 'Take a short break, then resume from your current meridian.';
+          $('btnVfOverlayStart').textContent = 'Resume VF Test';
+          $('btnVfOverlayUseBorder').classList.add('hidden');
+          $('vfOverlay').classList.remove('hidden');
+          updateVfHud();
+        }
+      }
+
+      function startVfRenderLoop() {
+        if (vfAnimFrameId) return;
+        const frame = (now) => {
+          renderVfCanvas(now);
+          vfAnimFrameId = requestAnimationFrame(frame);
+        };
+        vfAnimFrameId = requestAnimationFrame(frame);
+      }
+
+      function stopVfRenderLoop() {
+        if (vfAnimFrameId) {
+          cancelAnimationFrame(vfAnimFrameId);
+          vfAnimFrameId = null;
+        }
+      }
+
+      function renderVfCanvas(now) {
+        const info = syncCanvasDpr(vfCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const theme = getVfCanvasTheme();
+
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Show reference degree rings when toggled on OR when finished/ready with a loaded VF
+        const showResultsOverlay = (!vfTest || vfTest.state === 'done' || vfTest.state === 'ready') && vfProfile;
+        if (vfTestConfig.showGrid || showResultsOverlay) {
+          const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
+          ctx.save();
+          ctx.strokeStyle = theme.grid;
+          ctx.lineWidth = 1;
+          [10, 20, 30].forEach(deg => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, deg * pxPerDeg, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = theme.text;
+            ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`${deg}°`, cx + deg * pxPerDeg - 10, cy + 3);
+          });
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+          ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw completed isopter + VF border preview when idle/done
+        if (showResultsOverlay) {
+          drawVfOverlay(ctx, w, h, vfProfile, { ...config, canvasBg: vfTestConfig.bgColor === '#f1f5f9' ? 'light' : 'dark' }, theme, true);
+        }
+
+        // Advance and draw active moving kinetic target
+        if (vfTest && vfTest.state === 'moving' && vfTest.current) {
+          const dt = Math.min(0.1, Math.max(0, (now - (vfTest.lastFrameTs || now)) / 1000));
+          vfTest.lastFrameTs = now;
+          vfTest.current.radiusDeg -= vfTestConfig.speedDegPerSec * dt;
+
+          if (vfTest.current.radiusDeg <= 0.6) {
+            recordVfResponse(true);
+          } else {
+            const xy = polarDegToXY(vfTest.current.angleDeg, vfTest.current.radiusDeg);
+            const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h);
+            const sizeMap = { small: 6, medium: 9.5, large: 14 };
+            const rPx = sizeMap[vfTestConfig.sizeMode] || 9.5;
+            ctx.save();
+            ctx.fillStyle = vfTestConfig.targetColor;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, rPx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Draw confirmation ripples
+        if (vfTest && vfTest.ripples.length > 0) {
+          vfTest.ripples = vfTest.ripples.filter(r => now - r.start < 450);
+          vfTest.ripples.forEach(r => {
+            const prog = (now - r.start) / 450;
+            const pt = degToCanvas(r.xDeg, r.yDeg, w, h);
+            ctx.save();
+            ctx.strokeStyle = r.hit ? '#22c55e' : '#f59e0b';
+            ctx.globalAlpha = 1 - prog;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 8 + prog * 28, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        drawFixationCross(ctx, w / 2, h / 2, theme, 12);
+      }
+
+      // =========================================================
       // NAVIGATION & IN-SESSION DRAWER
       // =========================================================
       function switchView(name) {
         if (name !== 'session' && drawerOpen) {
           closeSettingsDrawer(false);
+        }
+        if (name !== 'vf') {
+          if (vfTest && (vfTest.state === 'moving' || vfTest.state === 'iti')) toggleVfPause();
+          stopVfRenderLoop();
         }
         Object.entries(views).forEach(([k, el]) => {
           el.classList.toggle('hidden', k !== name);
@@ -1488,6 +2426,11 @@
         if (name === 'setup') {
           syncAllControlsFromConfig();
           requestAnimationFrame(drawFieldPreview);
+        } else if (name === 'vf') {
+          syncCanvasDpr(vfCanvas);
+          if (!vfTest) prepareVfTest(false);
+          renderVfFindingsUI();
+          startVfRenderLoop();
         } else if (name === 'session') {
           syncCanvasDpr(stimCanvas);
           if (!session) prepareSession(false);
@@ -2000,6 +2943,7 @@
           id: raw.id,
           completedAt: raw.completedAt,
           config: raw.config,
+          vfProfile: raw.config.zone === 'vf-border' && vfProfile ? vfProfile : null,
           results: raw.results,
           metrics: {
             scoredCount: scored.length,
@@ -2138,7 +3082,7 @@
         ctx.fillStyle = theme.bg;
         ctx.fillRect(0, 0, w, h);
 
-        drawDegreeGridAndZone(ctx, w, h, s.config, theme, true);
+        drawDegreeGridAndZone(ctx, w, h, s.config, theme, true, s.vfProfile || null);
 
         s.results.filter(r => !r.isCatch).forEach(r => {
           // Support both new degree-based trials and legacy normalized trials in history
@@ -2266,20 +3210,26 @@
         setPressed('.fstyle-btn', 'data-fstyle', config.flickerStyle);
         setPressed('.size-btn', 'data-size', config.sizeMode);
         setPressed('.canvasbg-btn', 'data-canvasbg', config.canvasBg);
+        setPressed('.vfalign-btn', 'data-vfalign', config.vfBorderAlign);
 
         // Labels & Readouts
-        $('fieldTag').textContent = FIELD_SHORT[config.field];
+        $('fieldTag').textContent = config.zone === 'vf-border' ? (vfProfile ? 'VF Mapped' : 'No VF') : FIELD_SHORT[config.field];
         const { startDeg, endDeg } = getEffectiveEccRange(config);
-        const rangeStr = `${fmtDeg(startDeg)} – ${fmtDeg(endDeg)}`;
+        const rangeStr = config.zone === 'vf-border'
+          ? `Width ${fmtDeg(config.vfBorderWidthDeg)}`
+          : `${fmtDeg(startDeg)} – ${fmtDeg(endDeg)}`;
         $('zoneRangeReadout').textContent = rangeStr;
         $('drawerZoneReadout').textContent = rangeStr;
-        $('borderActiveBand').textContent = rangeStr;
+        $('borderActiveBand').textContent = `${fmtDeg(startDeg)} – ${fmtDeg(endDeg)}`;
         $('previewZoneLabel').textContent = getZoneSummaryText(config);
 
         // Border degree controls visibility & values
         const isBorder = config.zone === 'border';
+        const isVfBorder = config.zone === 'vf-border';
         $('borderDegreeControls').classList.toggle('hidden', !isBorder);
         $('drawerBorderDegreeControls').classList.toggle('hidden', !isBorder);
+        $('vfBorderControls').classList.toggle('hidden', !isVfBorder);
+        $('drawerVfBorderControls').classList.toggle('hidden', !isVfBorder);
 
         $('borderStartRange').value = config.borderStartDeg;
         $('borderStartInput').value = config.borderStartDeg;
@@ -2290,6 +3240,21 @@
         $('borderWidthInput').value = config.borderWidthDeg;
         $('drawerBorderWidthRange').value = config.borderWidthDeg;
         $('drawerBorderWidthInput').value = config.borderWidthDeg;
+
+        // VF Border controls sync
+        $('vfBorderWidthRange').value = config.vfBorderWidthDeg;
+        $('vfBorderWidthInput').value = config.vfBorderWidthDeg;
+        $('drawerVfBorderWidthRange').value = config.vfBorderWidthDeg;
+        $('drawerVfBorderWidthInput').value = config.vfBorderWidthDeg;
+
+        if (vfProfile) {
+          const st = computeVfStats(vfProfile);
+          $('vfProfileBadge').textContent = `${vfProfile.name} (${st.count}m)`;
+          $('vfProfileEmptyHint').textContent = `Intact field: ${st.intactPct}% · Targets will be placed along the ${st.lossCount} contracted loss edge sector(s) with ${fmtDeg(config.vfBorderWidthDeg)} band width.`;
+        } else {
+          $('vfProfileBadge').textContent = 'No VF loaded';
+          $('vfProfileEmptyHint').textContent = 'Run a Kinetic VF Test or upload a visual field file (JSON/CSV) to place targets automatically along the edge of your visual field loss.';
+        }
 
         // Mode sub-options
         const isTap = config.mode === 'tapping';
@@ -2432,6 +3397,10 @@
         if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
         switchView('setup');
       });
+      $('navVF').addEventListener('click', () => {
+        if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
+        switchView('vf');
+      });
       $('navSession').addEventListener('click', () => switchView('session'));
       $('navResults').addEventListener('click', () => {
         if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
@@ -2442,7 +3411,138 @@
         switchView('history');
       });
 
+      // VF Border width & alignment bindings
+      bindGroup('.vfalign-btn', 'data-vfalign', 'vfBorderAlign');
+      function updateVfBorderWidth(val) {
+        const n = parseFloat(val);
+        if (Number.isNaN(n)) return;
+        config.vfBorderWidthDeg = Math.max(1, Math.min(15, Math.round(n * 2) / 2));
+        syncAllControlsFromConfig();
+      }
+      ['vfBorderWidthRange', 'vfBorderWidthInput', 'drawerVfBorderWidthRange', 'drawerVfBorderWidthInput'].forEach(id => {
+        $(id).addEventListener('input', (e) => updateVfBorderWidth(e.target.value));
+      });
+
+      // VF File Upload / Export / Template / Sample
+      function openVfFilePicker() {
+        $('vfFileInput').value = '';
+        $('vfFileInput').click();
+      }
+      $('btnUploadVfSetup').addEventListener('click', openVfFilePicker);
+      $('btnUploadVfDrawer').addEventListener('click', openVfFilePicker);
+      $('btnVfUpload').addEventListener('click', openVfFilePicker);
+      $('btnDownloadVfTemplate').addEventListener('click', downloadVfCsvTemplate);
+      $('btnVfDownloadJson').addEventListener('click', exportVfJson);
+      $('btnVfDownloadCsv').addEventListener('click', exportVfCsv);
+      $('btnVfLoadSample').addEventListener('click', loadSampleHemiVf);
+      $('btnGoToVfTest').addEventListener('click', () => switchView('vf'));
+
+      $('vfFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = parseVfFileText(file.name, String(reader.result || ''));
+            setActiveVfProfile(parsed, `Loaded "${parsed.name}" (${parsed.meridians.length} meridians).`);
+            config.zone = 'vf-border';
+            syncAllControlsFromConfig();
+          } catch (err) {
+            const el = $('vfUploadStatus');
+            el.textContent = `Upload error: ${err.message}`;
+            el.style.color = '#dc2626';
+            el.classList.remove('hidden');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Kinetic VF Test Settings & Controls
+      function syncVfTestControls() {
+        setPressed('.vfsector-btn', 'data-vfsectors', vfTestConfig.sectors);
+        setPressed('.vftargetcolor-btn', 'data-vftargetcolor', vfTestConfig.targetColor);
+        setPressed('.vfbg-btn', 'data-vfbg', vfTestConfig.bgColor);
+        setPressed('.vfsize-btn', 'data-vfsize', vfTestConfig.sizeMode);
+        $('vfSpeedRange').value = vfTestConfig.speedDegPerSec;
+        $('vfSpeedVal').textContent = `${vfTestConfig.speedDegPerSec.toFixed(1)} °/s`;
+        $('vfShowGridToggle').checked = vfTestConfig.showGrid;
+        updateVfHud();
+      }
+
+      document.querySelectorAll('.vfsector-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          vfTestConfig.sectors = Number(btn.getAttribute('data-vfsectors'));
+          syncVfTestControls();
+          prepareVfTest(false);
+        });
+      });
+      document.querySelectorAll('.vftargetcolor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          vfTestConfig.targetColor = btn.getAttribute('data-vftargetcolor');
+          syncVfTestControls();
+        });
+      });
+      document.querySelectorAll('.vfbg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          vfTestConfig.bgColor = btn.getAttribute('data-vfbg');
+          syncVfTestControls();
+        });
+      });
+      document.querySelectorAll('.vfsize-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          vfTestConfig.sizeMode = btn.getAttribute('data-vfsize');
+          syncVfTestControls();
+        });
+      });
+      $('vfSpeedRange').addEventListener('input', (e) => {
+        vfTestConfig.speedDegPerSec = parseFloat(e.target.value);
+        syncVfTestControls();
+      });
+      $('vfShowGridToggle').addEventListener('change', (e) => {
+        vfTestConfig.showGrid = e.target.checked;
+      });
+
+      $('btnVfOverlayStart').addEventListener('click', () => {
+        ensureAudio();
+        if (vfTest && vfTest.state === 'paused') {
+          toggleVfPause();
+        } else {
+          prepareVfTest(true);
+        }
+      });
+      $('btnVfPause').addEventListener('click', toggleVfPause);
+      $('btnVfReset').addEventListener('click', () => prepareVfTest(false));
+      $('btnVfFullscreen').addEventListener('click', () => {
+        const shell = $('vfShell');
+        if (!document.fullscreenElement) shell.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      vfCanvas.addEventListener('pointerdown', () => {
+        if (vfTest && vfTest.state === 'moving') recordVfResponse(false);
+      });
+      $('btnVfSeeIt').addEventListener('click', () => {
+        if (vfTest && vfTest.state === 'moving') recordVfResponse(false);
+        else if (!vfTest || vfTest.state === 'ready') { ensureAudio(); prepareVfTest(true); }
+      });
+
+      function activateVfBorderTreatment() {
+        if (!vfProfile) return;
+        config.zone = 'vf-border';
+        syncAllControlsFromConfig();
+        switchView('setup');
+      }
+      $('btnVfStartBorderTreatment').addEventListener('click', activateVfBorderTreatment);
+      $('btnVfOverlayUseBorder').addEventListener('click', activateVfBorderTreatment);
+
       $('btnStartSession').addEventListener('click', () => {
+        if (config.zone === 'vf-border' && !vfProfile) {
+          const el = $('vfUploadStatus');
+          el.textContent = 'Please run the Kinetic VF Test or upload a VF file first.';
+          el.style.color = '#d97706';
+          el.classList.remove('hidden');
+          return;
+        }
         ensureAudio();
         switchView('session');
         prepareSession(true);
@@ -2471,8 +3571,13 @@
       });
 
       document.addEventListener('fullscreenchange', () => {
-        $('btnFullscreen').textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
-        setTimeout(() => syncCanvasDpr(stimCanvas), 80);
+        const isFs = Boolean(document.fullscreenElement);
+        $('btnFullscreen').textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+        $('btnVfFullscreen').textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+        setTimeout(() => {
+          syncCanvasDpr(stimCanvas);
+          syncCanvasDpr(vfCanvas);
+        }, 80);
       });
 
       stimCanvas.addEventListener('pointerdown', handleCanvasPointerDown);
@@ -2480,10 +3585,27 @@
       $('btnGuessVertical').addEventListener('click', () => handleOrientationGuess('vertical'));
       $('btnGuessHorizontal').addEventListener('click', () => handleOrientationGuess('horizontal'));
 
-      // Keyboard Shortcuts during Active Session
+      // Keyboard Shortcuts during Active Session & Kinetic VF Test
       window.addEventListener('keydown', (e) => {
-        if (views.session.classList.contains('hidden')) return;
         if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+        // Kinetic VF Test shortcuts
+        if (!views.vf.classList.contains('hidden')) {
+          const k = e.key.toLowerCase();
+          if (k === 'p') {
+            e.preventDefault();
+            toggleVfPause();
+            return;
+          }
+          if (e.code === 'Space' && vfTest && vfTest.state === 'moving') {
+            e.preventDefault();
+            recordVfResponse(false);
+            return;
+          }
+          return;
+        }
+
+        if (views.session.classList.contains('hidden')) return;
 
         const key = e.key.toLowerCase();
         if (key === 's') {
@@ -2535,6 +3657,7 @@
 
       const ro = new ResizeObserver(() => {
         if (!views.setup.classList.contains('hidden')) drawFieldPreview();
+        if (!views.vf.classList.contains('hidden')) syncCanvasDpr(vfCanvas);
         if (!views.session.classList.contains('hidden')) syncCanvasDpr(stimCanvas);
         if (!views.results.classList.contains('hidden') && lastCompletedSession) drawResultsMap(lastCompletedSession);
       });
@@ -2548,6 +3671,9 @@
       // =========================================================
       // INITIALIZE
       // =========================================================
+      loadStoredVfProfile();
+      syncVfTestControls();
+      renderVfFindingsUI();
       syncAllControlsFromConfig();
       updateHistoryBadge();
       drawFieldPreview();
