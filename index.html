@@ -381,24 +381,25 @@
                 <span id="vfProfileBadge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded surface-card">No VF loaded</span>
               </div>
 
-              <!-- 3-Digit User ID Save / Load -->
+              <!-- 7-Digit Patient ID Save / Load & Multi-VF List -->
               <div class="surface-card rounded-lg p-2.5 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <label for="setupUserIdInput" class="text-xs font-semibold">User ID (3-digit)</label>
-                  <span id="setupUserCountBadge" class="text-[11px] font-mono text-muted">0 saved</span>
+                  <label for="setupUserIdInput" class="text-xs font-semibold">Patient ID (7-digit)</label>
+                  <span id="setupUserCountBadge" class="text-[11px] font-mono text-muted">0 patients</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <input id="setupUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit User ID" />
+                  <input id="setupUserIdInput" type="text" inputmode="numeric" maxlength="7" placeholder="0000001" class="deg-input !w-28 !text-center font-semibold tracking-wider" aria-label="7-digit Patient ID" />
                   <button id="btnLoadUserSetup" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Load ID</button>
                   <button id="btnSaveUserSetup" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Save VF</button>
                 </div>
                 <select id="setupSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--background,#f8fafc)] text-[var(--foreground,#0f172a)] text-xs font-mono">
-                  <option value="">— Select saved 3-digit User ID —</option>
+                  <option value="">— Select saved 7-digit Patient ID —</option>
                 </select>
+                <div id="setupPatientVfList" class="hidden space-y-1.5 pt-1 max-h-44 overflow-y-auto"></div>
               </div>
 
               <div id="vfProfileEmptyHint" class="text-xs text-muted leading-snug">
-                Run a Kinetic VF Test, load a 3-digit User ID, or upload a visual field file (JSON/CSV) to place targets along the edge of visual field loss.
+                Run a Kinetic VF Test, load a 7-digit Patient ID, or upload a visual field file (JSON/CSV) to place targets along the edge of visual field loss.
               </div>
 
               <div class="flex flex-wrap gap-1.5">
@@ -684,12 +685,13 @@
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <button id="btnVfBackSetup" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Back to Configure">← Menu</button>
             <span class="font-semibold px-2.5 py-0.5 rounded-full btn-primary">Kinetic VF Test</span>
+            <span id="vfHudEye" class="font-mono font-semibold px-2 py-0.5 rounded-md surface-subtle">OU</span>
             <span class="font-mono tabular-nums px-2 py-0.5 rounded-md surface-subtle">Sector <strong id="vfHudStep">0</strong>/<span id="vfHudTotal">8</span></span>
             <span id="vfHudSpeed" class="hidden sm:inline font-mono text-muted">3.0 °/s</span>
             <span id="vfHudStatus" class="text-muted">Ready</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnVfSettings" type="button" class="seg-btn no-check px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5" aria-pressed="false" title="Show/hide VF settings & saved users (S)">
+            <button id="btnVfSettings" type="button" class="seg-btn no-check px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5" aria-pressed="false" title="Show/hide VF settings & saved patients (S)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
@@ -723,8 +725,8 @@
               </p>
               <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <button id="btnVfOverlayStart" type="button" class="px-5 py-2 rounded-xl btn-primary text-xs font-semibold cursor-pointer">Start VF Test</button>
-                <button id="btnVfOverlaySettings" type="button" class="px-3.5 py-2 rounded-xl btn-ghost text-xs font-medium cursor-pointer">Settings &amp; User ID</button>
-                <button id="btnVfOverlayUseBorder" type="button" class="hidden px-4 py-2 rounded-xl btn-ghost text-xs font-semibold cursor-pointer">Use for VF Border Treatment</button>
+                <button id="btnVfOverlaySettings" type="button" class="px-3.5 py-2 rounded-xl btn-ghost text-xs font-medium cursor-pointer">Settings &amp; Patient ID</button>
+                <button id="btnVfOverlayUseBorder" type="button" class="hidden px-4 py-2 rounded-xl btn-ghost text-xs font-semibold cursor-pointer">Start Border Training</button>
               </div>
             </div>
           </div>
@@ -733,7 +735,7 @@
           <div id="vfDrawerBackdrop" class="hidden absolute inset-0 bg-black/35 z-30"></div>
 
           <!-- Hideable Kinetic VF Settings & Findings Drawer -->
-          <aside id="vfSettingsDrawer" class="drawer-panel absolute top-0 right-0 bottom-0 w-[min(370px,92vw)] surface-card border-l border-[var(--border,#cbd5e1)] shadow-2xl z-40 flex flex-col" aria-label="Kinetic VF Settings and Findings">
+          <aside id="vfSettingsDrawer" class="drawer-panel absolute top-0 right-0 bottom-0 w-[min(380px,92vw)] surface-card border-l border-[var(--border,#cbd5e1)] shadow-2xl z-40 flex flex-col" aria-label="Kinetic VF Settings and Findings">
             <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border,#cbd5e1)] shrink-0">
               <div>
                 <h3 class="text-sm font-semibold leading-tight">VF Test Settings &amp; Profiles</h3>
@@ -746,6 +748,16 @@
               <!-- Kinetic Test Parameters -->
               <div class="space-y-3.5">
                 <div class="font-semibold text-sm">Kinetic Test Parameters</div>
+
+                <!-- Eye Tested: OD / OS / OU -->
+                <div class="space-y-1.5">
+                  <label class="font-medium text-muted block">Eye Tested</label>
+                  <div class="seg-track grid grid-cols-3 gap-1">
+                    <button type="button" data-vfeye="OD" class="vfeye-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">OD (Right)</button>
+                    <button type="button" data-vfeye="OS" class="vfeye-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="false">OS (Left)</button>
+                    <button type="button" data-vfeye="OU" class="vfeye-btn seg-btn px-2 py-1.5 rounded-lg text-xs" aria-pressed="true">OU (Both)</button>
+                  </div>
+                </div>
 
                 <!-- 8 or 12 Quadrants / Meridians -->
                 <div class="space-y-1.5">
@@ -818,7 +830,7 @@
                 </label>
               </div>
 
-              <!-- VF Findings & 3-Digit User ID Save / Load -->
+              <!-- VF Findings & 7-Digit Patient ID Save / Load -->
               <div class="space-y-3 pt-3 border-t border-[var(--border,#cbd5e1)]">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-sm font-semibold">Active Visual Field Map</span>
@@ -827,19 +839,20 @@
 
                 <div class="surface-subtle rounded-xl p-2.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <label for="vfUserIdInput" class="font-semibold">User ID (3-digit)</label>
-                    <span id="vfUserCountBadge" class="text-[11px] font-mono text-muted">0 saved</span>
+                    <label for="vfUserIdInput" class="font-semibold">Patient ID (7-digit)</label>
+                    <span id="vfUserCountBadge" class="text-[11px] font-mono text-muted">0 patients</span>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit User ID" />
+                    <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="7" placeholder="0000001" class="deg-input !w-28 !text-center font-semibold tracking-wider" aria-label="7-digit Patient ID" />
                     <button id="btnSaveUserVf" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Save VF</button>
                     <button id="btnLoadUserVf" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Load</button>
-                    <button id="btnDeleteUserVf" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Delete saved VF for this ID">Del</button>
+                    <button id="btnDeleteUserVf" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Delete all saved VFs for this Patient ID">Del</button>
                   </div>
                   <select id="vfSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
-                    <option value="">— Saved 3-digit User IDs —</option>
+                    <option value="">— Saved 7-digit Patient IDs —</option>
                   </select>
                   <div id="vfUserStatus" class="hidden text-xs font-medium"></div>
+                  <div id="vfPatientVfList" class="hidden space-y-1.5 pt-1 max-h-44 overflow-y-auto"></div>
                 </div>
 
                 <div id="vfFindingsSummary" class="text-xs text-muted leading-relaxed">
@@ -1001,9 +1014,14 @@
 
                 <div id="drawerVfBorderControls" class="hidden surface-subtle rounded-xl p-2.5 space-y-2.5">
                   <div class="space-y-1">
-                    <label for="drawerSavedUsersSelect" class="text-muted block">Saved User ID (3-digit)</label>
+                    <label for="drawerSavedUsersSelect" class="text-muted block">Patient ID (7-digit)</label>
                     <select id="drawerSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
-                      <option value="">— Switch saved User ID —</option>
+                      <option value="">— Switch saved Patient ID —</option>
+                    </select>
+                  </div>
+                  <div id="drawerPatientTestsWrap" class="hidden space-y-1">
+                    <label for="drawerPatientTestsSelect" class="text-muted block">VF Test (Eye &amp; Date)</label>
+                    <select id="drawerPatientTestsSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
                     </select>
                   </div>
                   <div class="flex items-center justify-between gap-2">
@@ -1298,9 +1316,10 @@
       const SIZE_LABELS = { variable: 'Variable', small: 'Small', medium: 'Medium', large: 'Large' };
 
       const VF_STORAGE_KEY = 'vf_stimulator_vf_profile_v1';
-      const VF_USERS_STORAGE_KEY = 'vf_stimulator_user_vfs_v1';
-      const VF_LAST_USER_KEY = 'vf_stimulator_last_user_id_v1';
+      const VF_USERS_STORAGE_KEY = 'vf_stimulator_patient_vfs_v2';
+      const VF_LAST_USER_KEY = 'vf_stimulator_last_patient_id_v2';
       let activeUserId = '';
+      let activeVfTestId = '';
 
       // =========================================================
       // APPLICATION STATE
@@ -1333,6 +1352,7 @@
       };
 
       const vfTestConfig = {
+        eye: 'OU',                // 'OD' (Right) | 'OS' (Left) | 'OU' (Both)
         sectors: 8,               // 8 (45°) or 12 (30°)
         speedDegPerSec: 3.0,      // Slow peripheral-to-central speed (°/s)
         targetColor: '#ffffff',   // Default white circle
@@ -2006,20 +2026,54 @@
       }
 
       // =========================================================
-      // VF PROFILE STORAGE, 3-DIGIT USER PROFILES, FILE I/O & UI
+      // VF PROFILE STORAGE, 7-DIGIT PATIENT MULTI-VF PROFILES & UI
       // =========================================================
       function sanitizeUserId(raw) {
-        return String(raw || '').replace(/\D/g, '').slice(0, 3);
+        return String(raw || '').replace(/\D/g, '').slice(0, 7);
       }
 
       function isValidUserId(id) {
-        return /^\d{3}$/.test(String(id || ''));
+        return /^\d{7}$/.test(String(id || ''));
+      }
+
+      function formatVfDate(iso) {
+        if (!iso) return 'Unknown date';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return 'Unknown date';
+        return d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      }
+
+      function normalizePatientRecord(id, rec) {
+        if (!rec || typeof rec !== 'object') return null;
+        if (Array.isArray(rec.tests)) return rec;
+        // Migrate legacy single-profile record into tests array
+        if (rec.profile && Array.isArray(rec.profile.meridians)) {
+          return {
+            patientId: id,
+            updatedAt: rec.updatedAt || rec.profile.createdAt || new Date().toISOString(),
+            tests: [{
+              id: 'vf_' + Date.now(),
+              eye: rec.profile.eye || 'OU',
+              date: rec.updatedAt || rec.profile.createdAt || new Date().toISOString(),
+              vfBorderWidthDeg: rec.vfBorderWidthDeg ?? 4.0,
+              vfBorderAlign: rec.vfBorderAlign || 'centered',
+              profile: rec.profile
+            }]
+          };
+        }
+        return null;
       }
 
       function loadUserVfStore() {
         try {
           const obj = JSON.parse(localStorage.getItem(VF_USERS_STORAGE_KEY) || '{}');
-          return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+          const normalized = {};
+          Object.keys(obj).forEach(k => {
+            const norm = normalizePatientRecord(k, obj[k]);
+            if (norm && norm.tests.length > 0) normalized[k] = norm;
+          });
+          return normalized;
         } catch {
           return {};
         }
@@ -2041,17 +2095,128 @@
         });
       }
 
+      function startBorderTrainingFromVfTest(patientId, testId) {
+        if (!selectPatientVfTest(patientId, testId, true)) return;
+        if (vfDrawerOpen) closeVfSettingsDrawer(false);
+        ensureAudio();
+        switchView('session');
+        enterNativeFullscreen($('canvasShell'));
+        prepareSession(true);
+      }
+
+      function selectPatientVfTest(patientId, testId, activateBorderZone = true) {
+        const store = loadUserVfStore();
+        const rec = store[patientId];
+        if (!rec || !rec.tests.length) return false;
+        const entry = rec.tests.find(t => t.id === testId) || rec.tests[0];
+        if (!entry || !entry.profile) return false;
+
+        activeUserId = patientId;
+        activeVfTestId = entry.id;
+        if (entry.vfBorderWidthDeg != null) config.vfBorderWidthDeg = Number(entry.vfBorderWidthDeg);
+        if (entry.vfBorderAlign) config.vfBorderAlign = entry.vfBorderAlign;
+        if (activateBorderZone) config.zone = 'vf-border';
+        try { localStorage.setItem(VF_LAST_USER_KEY, patientId); } catch {}
+
+        setActiveVfProfile(entry.profile);
+        renderSavedUsersDropdowns();
+        showUserStatus(`Loaded ID ${patientId} · ${entry.eye || 'OU'} (${formatVfDate(entry.date)}).`);
+        return true;
+      }
+
+      function deleteSingleVfTest(patientId, testId) {
+        const store = loadUserVfStore();
+        const rec = store[patientId];
+        if (!rec) return;
+        rec.tests = rec.tests.filter(t => t.id !== testId);
+        if (rec.tests.length === 0) {
+          delete store[patientId];
+          if (activeUserId === patientId) {
+            activeUserId = '';
+            activeVfTestId = '';
+            try { localStorage.removeItem(VF_LAST_USER_KEY); } catch {}
+          }
+        } else {
+          store[patientId] = rec;
+          if (activeVfTestId === testId) {
+            activeVfTestId = rec.tests[0].id;
+            setActiveVfProfile(rec.tests[0].profile);
+          }
+        }
+        saveUserVfStore(store);
+        renderSavedUsersDropdowns();
+        showUserStatus(`Removed VF test from Patient ID ${patientId}.`);
+      }
+
+      function renderPatientVfTestList(containerEl, patientId, tests) {
+        if (!containerEl) return;
+        if (!patientId || !tests || tests.length === 0) {
+          containerEl.classList.add('hidden');
+          containerEl.innerHTML = '';
+          return;
+        }
+        containerEl.classList.remove('hidden');
+        containerEl.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.className = 'text-[11px] font-semibold text-muted flex items-center justify-between px-0.5';
+        header.innerHTML = `<span>Saved VFs for ID ${patientId} (${tests.length})</span><span>Click Train to start</span>`;
+        containerEl.appendChild(header);
+
+        tests.forEach(entry => {
+          const isSelected = entry.id === activeVfTestId;
+          const st = entry.profile ? computeVfStats(entry.profile) : null;
+          const eye = entry.eye || (entry.profile && entry.profile.eye) || 'OU';
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-1.5 p-2 rounded-lg border text-xs transition cursor-pointer';
+          row.style.borderColor = isSelected ? 'var(--primary, #2563eb)' : 'var(--border, #cbd5e1)';
+          row.style.background = isSelected
+            ? 'color-mix(in srgb, var(--primary, #2563eb) 10%, var(--card, #ffffff))'
+            : 'var(--background, #f8fafc)';
+
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono font-bold px-1.5 py-0.5 rounded text-[10px] ${isSelected ? 'btn-primary' : 'surface-card'}">${eye}</span>
+                <span class="font-medium truncate">${formatVfDate(entry.date)}</span>
+              </div>
+              <div class="text-[11px] text-muted font-mono mt-0.5">
+                ${st ? `${st.count}m · ${st.intactPct}% intact` : 'Saved VF'}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="vf-train-btn btn-primary px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer" title="Start VF Border Training from this test">Train</button>
+              <button type="button" class="vf-del-btn btn-ghost w-6 h-6 rounded-md text-xs flex items-center justify-center cursor-pointer" title="Delete this VF test">×</button>
+            </div>
+          `;
+
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('.vf-train-btn') || e.target.closest('.vf-del-btn')) return;
+            selectPatientVfTest(patientId, entry.id, !views.setup.classList.contains('hidden'));
+          });
+          row.querySelector('.vf-train-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            startBorderTrainingFromVfTest(patientId, entry.id);
+          });
+          row.querySelector('.vf-del-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteSingleVfTest(patientId, entry.id);
+          });
+          containerEl.appendChild(row);
+        });
+      }
+
       function renderSavedUsersDropdowns() {
         const store = loadUserVfStore();
         const ids = Object.keys(store).sort();
-        const countLabel = `${ids.length} saved`;
+        const countLabel = `${ids.length} patient${ids.length === 1 ? '' : 's'}`;
         $('setupUserCountBadge').textContent = countLabel;
         $('vfUserCountBadge').textContent = countLabel;
 
         const selects = [
-          { el: $('setupSavedUsersSelect'), placeholder: '— Select saved 3-digit User ID —' },
-          { el: $('vfSavedUsersSelect'), placeholder: '— Saved 3-digit User IDs —' },
-          { el: $('drawerSavedUsersSelect'), placeholder: '— Switch saved User ID —' }
+          { el: $('setupSavedUsersSelect'), placeholder: '— Select saved 7-digit Patient ID —' },
+          { el: $('vfSavedUsersSelect'), placeholder: '— Saved 7-digit Patient IDs —' },
+          { el: $('drawerSavedUsersSelect'), placeholder: '— Switch saved Patient ID —' }
         ];
 
         selects.forEach(({ el, placeholder }) => {
@@ -2059,13 +2224,13 @@
           el.innerHTML = `<option value="">${placeholder}</option>`;
           ids.forEach(id => {
             const rec = store[id];
-            const st = rec && rec.profile ? computeVfStats(rec.profile) : null;
-            const dt = rec && rec.updatedAt ? new Date(rec.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+            const nTests = rec.tests.length;
+            const latest = rec.tests[0];
+            const latestEye = latest ? (latest.eye || 'OU') : '';
+            const latestDt = latest && latest.date ? new Date(latest.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
             const opt = document.createElement('option');
             opt.value = id;
-            opt.textContent = st
-              ? `ID ${id} · ${st.count}m · ${st.intactPct}% intact (${dt})`
-              : `ID ${id}`;
+            opt.textContent = `ID ${id} · ${nTests} VF${nTests === 1 ? '' : 's'} (latest: ${latestEye} ${latestDt})`;
             if (id === activeUserId) opt.selected = true;
             el.appendChild(opt);
           });
@@ -2074,12 +2239,39 @@
         // Keep text inputs synced
         if (document.activeElement !== $('setupUserIdInput')) $('setupUserIdInput').value = activeUserId;
         if (document.activeElement !== $('vfUserIdInput')) $('vfUserIdInput').value = activeUserId;
+
+        // Render per-patient dated VF test lists in Configure and VF Test Drawer
+        const activeRec = isValidUserId(activeUserId) ? store[activeUserId] : null;
+        const tests = activeRec ? activeRec.tests : [];
+        renderPatientVfTestList($('setupPatientVfList'), activeRec ? activeUserId : '', tests);
+        renderPatientVfTestList($('vfPatientVfList'), activeRec ? activeUserId : '', tests);
+
+        // Render In-Session Drawer VF test selector
+        const drawerWrap = $('drawerPatientTestsWrap');
+        const drawerSel = $('drawerPatientTestsSelect');
+        if (drawerWrap && drawerSel) {
+          if (tests.length > 0) {
+            drawerWrap.classList.remove('hidden');
+            drawerSel.innerHTML = '';
+            tests.forEach(entry => {
+              const st = entry.profile ? computeVfStats(entry.profile) : null;
+              const opt = document.createElement('option');
+              opt.value = entry.id;
+              opt.textContent = `${entry.eye || 'OU'} · ${formatVfDate(entry.date)}${st ? ` (${st.intactPct}%)` : ''}`;
+              if (entry.id === activeVfTestId) opt.selected = true;
+              drawerSel.appendChild(opt);
+            });
+          } else {
+            drawerWrap.classList.add('hidden');
+            drawerSel.innerHTML = '';
+          }
+        }
       }
 
       function saveCurrentVfForUser(rawId) {
         const id = sanitizeUserId(rawId);
         if (!isValidUserId(id)) {
-          showUserStatus('Enter a 3-digit numeric User ID (e.g., 001 to 999).', true);
+          showUserStatus('Enter a 7-digit numeric Patient ID (e.g., 0000001).', true);
           return false;
         }
         if (!vfProfile || !Array.isArray(vfProfile.meridians) || vfProfile.meridians.length < 4) {
@@ -2087,21 +2279,38 @@
           return false;
         }
         activeUserId = id;
-        const store = loadUserVfStore();
+        const eye = vfProfile.eye || vfTestConfig.eye || 'OU';
+        const nowIso = new Date().toISOString();
+        const testId = 'vf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const baseName = vfProfile.name.replace(/^ID \d{3,7}\s*·\s*/i, '').replace(/^(OD|OS|OU)\s*·\s*/i, '');
         const profileCopy = {
           ...vfProfile,
+          patientId: id,
           userId: id,
-          name: `ID ${id} · ${vfProfile.name.replace(/^ID \d{3}\s*·\s*/, '')}`
+          eye,
+          testId,
+          createdAt: vfProfile.createdAt || nowIso,
+          name: `ID ${id} · ${eye} · ${baseName}`
         };
-        vfProfile = profileCopy;
-        store[id] = {
-          userId: id,
-          updatedAt: new Date().toISOString(),
+
+        const store = loadUserVfStore();
+        const existing = store[id] || { patientId: id, updatedAt: nowIso, tests: [] };
+        existing.updatedAt = nowIso;
+        existing.tests.unshift({
+          id: testId,
+          eye,
+          date: nowIso,
           vfBorderWidthDeg: config.vfBorderWidthDeg,
           vfBorderAlign: config.vfBorderAlign,
           profile: profileCopy
-        };
+        });
+        // Keep up to 40 dated VF tests per patient
+        existing.tests = existing.tests.slice(0, 40);
+        store[id] = existing;
         saveUserVfStore(store);
+
+        vfProfile = profileCopy;
+        activeVfTestId = testId;
         try {
           localStorage.setItem(VF_STORAGE_KEY, JSON.stringify(vfProfile));
           localStorage.setItem(VF_LAST_USER_KEY, id);
@@ -2110,61 +2319,56 @@
         renderSavedUsersDropdowns();
         renderVfFindingsUI();
         syncAllControlsFromConfig();
-        showUserStatus(`Saved VF findings for User ID ${id}.`);
+        showUserStatus(`Saved ${eye} VF (${formatVfDate(nowIso)}) for Patient ID ${id}.`);
         return true;
       }
 
       function loadVfForUser(rawId, activateBorderZone = true) {
         const id = sanitizeUserId(rawId);
         if (!isValidUserId(id)) {
-          showUserStatus('Enter a 3-digit numeric User ID (e.g., 001 to 999).', true);
+          showUserStatus('Enter a 7-digit numeric Patient ID (e.g., 0000001).', true);
           return false;
         }
         const store = loadUserVfStore();
         const rec = store[id];
-        if (!rec || !rec.profile) {
-          showUserStatus(`No saved VF findings found for User ID ${id}.`, true);
+        if (!rec || !rec.tests || rec.tests.length === 0) {
+          showUserStatus(`No saved VF findings found for Patient ID ${id}.`, true);
           return false;
         }
-        activeUserId = id;
-        if (rec.vfBorderWidthDeg != null) config.vfBorderWidthDeg = Number(rec.vfBorderWidthDeg);
-        if (rec.vfBorderAlign) config.vfBorderAlign = rec.vfBorderAlign;
-        if (activateBorderZone) config.zone = 'vf-border';
-        try { localStorage.setItem(VF_LAST_USER_KEY, id); } catch {}
-
-        setActiveVfProfile(rec.profile);
-        renderSavedUsersDropdowns();
-        showUserStatus(`Loaded VF findings for User ID ${id} (${rec.profile.meridians.length} meridians).`);
-        return true;
+        return selectPatientVfTest(id, rec.tests[0].id, activateBorderZone);
       }
 
       function deleteVfForUser(rawId) {
         const id = sanitizeUserId(rawId);
         if (!isValidUserId(id)) {
-          showUserStatus('Select or enter a 3-digit User ID to delete.', true);
+          showUserStatus('Select or enter a 7-digit Patient ID to delete.', true);
           return;
         }
         const store = loadUserVfStore();
         if (!store[id]) {
-          showUserStatus(`User ID ${id} has no saved VF.`, true);
+          showUserStatus(`Patient ID ${id} has no saved VFs.`, true);
           return;
         }
         delete store[id];
         saveUserVfStore(store);
         if (activeUserId === id) {
           activeUserId = '';
+          activeVfTestId = '';
           try { localStorage.removeItem(VF_LAST_USER_KEY); } catch {}
         }
         renderSavedUsersDropdowns();
-        showUserStatus(`Deleted saved VF for User ID ${id}.`);
+        showUserStatus(`Deleted all saved VFs for Patient ID ${id}.`);
       }
 
       function persistActiveUserBorderPrefs() {
         if (!isValidUserId(activeUserId)) return;
         const store = loadUserVfStore();
-        if (!store[activeUserId]) return;
-        store[activeUserId].vfBorderWidthDeg = config.vfBorderWidthDeg;
-        store[activeUserId].vfBorderAlign = config.vfBorderAlign;
+        const rec = store[activeUserId];
+        if (!rec || !rec.tests) return;
+        const target = rec.tests.find(t => t.id === activeVfTestId) || rec.tests[0];
+        if (!target) return;
+        target.vfBorderWidthDeg = config.vfBorderWidthDeg;
+        target.vfBorderAlign = config.vfBorderAlign;
         saveUserVfStore(store);
       }
 
@@ -2172,17 +2376,20 @@
         try {
           const lastId = localStorage.getItem(VF_LAST_USER_KEY) || '';
           const store = loadUserVfStore();
-          if (isValidUserId(lastId) && store[lastId] && store[lastId].profile) {
+          if (isValidUserId(lastId) && store[lastId] && store[lastId].tests.length > 0) {
+            const latest = store[lastId].tests[0];
             activeUserId = lastId;
-            vfProfile = store[lastId].profile;
-            if (store[lastId].vfBorderWidthDeg != null) config.vfBorderWidthDeg = Number(store[lastId].vfBorderWidthDeg);
-            if (store[lastId].vfBorderAlign) config.vfBorderAlign = store[lastId].vfBorderAlign;
+            activeVfTestId = latest.id;
+            vfProfile = latest.profile;
+            if (latest.vfBorderWidthDeg != null) config.vfBorderWidthDeg = Number(latest.vfBorderWidthDeg);
+            if (latest.vfBorderAlign) config.vfBorderAlign = latest.vfBorderAlign;
             return;
           }
           const raw = JSON.parse(localStorage.getItem(VF_STORAGE_KEY) || 'null');
           if (raw && Array.isArray(raw.meridians) && raw.meridians.length >= 4) {
             vfProfile = raw;
-            if (isValidUserId(raw.userId)) activeUserId = raw.userId;
+            if (isValidUserId(raw.patientId || raw.userId)) activeUserId = raw.patientId || raw.userId;
+            if (raw.testId) activeVfTestId = raw.testId;
           }
         } catch {}
       }
@@ -2439,6 +2646,7 @@
         const total = vfTest ? vfTest.total : vfTestConfig.sectors;
         const done = vfTest ? vfTest.completed.length : 0;
         const currentStep = vfTest && vfTest.current ? done + 1 : done;
+        $('vfHudEye').textContent = vfTestConfig.eye;
         $('vfHudStep').textContent = String(Math.min(currentStep, total));
         $('vfHudTotal').textContent = String(total);
         $('vfHudSpeed').textContent = `${vfTestConfig.speedDegPerSec.toFixed(1)} °/s`;
@@ -2520,23 +2728,25 @@
         updateVfHud();
 
         const enteredId = sanitizeUserId($('vfUserIdInput').value || activeUserId);
+        const eye = vfTestConfig.eye || 'OU';
         const profile = {
-          name: `Kinetic VF (${vfTest.total} sectors)`,
+          name: `${eye} · Kinetic VF (${vfTest.total} sectors)`,
+          eye,
           source: 'kinetic',
           createdAt: new Date().toISOString(),
           meridians: vfTest.completed.slice()
         };
-        setActiveVfProfile(profile, `Kinetic VF complete (${vfTest.total} sectors). Ready for VF Border treatment.`);
+        setActiveVfProfile(profile, `${eye} Kinetic VF complete (${vfTest.total} sectors). Ready for VF Border treatment.`);
 
         let savedNote = '';
         if (isValidUserId(enteredId)) {
           saveCurrentVfForUser(enteredId);
-          savedNote = ` Automatically saved to User ID ${enteredId}.`;
+          savedNote = ` Saved to Patient ID ${enteredId} (${eye}).`;
         }
         playTone('done');
 
         const st = computeVfStats(vfProfile);
-        $('vfOverlayTitle').textContent = 'Visual Field Mapping Complete';
+        $('vfOverlayTitle').textContent = `${eye} Visual Field Mapping Complete`;
         $('vfOverlayDesc').textContent = `Intact field: ${st.intactPct}% · Mean edge: ${st.meanR.toFixed(1)}° across ${st.count} meridians.${savedNote} You can now launch VF-Guided Border Treatment along the edge of field loss.`;
         $('btnVfOverlayStart').textContent = 'Retest VF';
         $('btnVfOverlayUseBorder').classList.remove('hidden');
@@ -2868,8 +3078,9 @@
 
       function updateSessionChrome() {
         $('hudModeBadge').textContent = config.mode === 'orientation' ? 'Orientation (| / —)' : 'Tapping';
+        const vfEye = (vfProfile && vfProfile.eye) ? ` · ${vfProfile.eye}` : '';
         $('hudFieldBadge').textContent = config.zone === 'vf-border'
-          ? (isValidUserId(activeUserId) ? `User ID ${activeUserId}` : 'VF Mapped Field')
+          ? (isValidUserId(activeUserId) ? `ID ${activeUserId}${vfEye}` : `VF Mapped${vfEye}`)
           : FIELD_LABELS[config.field];
         $('hudZoneBadge').textContent = getZoneSummaryText(config);
         $('hudTotal').textContent = String(session ? session.config.trials : config.trials);
@@ -3792,6 +4003,11 @@
       $('drawerSavedUsersSelect').addEventListener('change', (e) => {
         if (e.target.value) loadVfForUser(e.target.value, true);
       });
+      $('drawerPatientTestsSelect').addEventListener('change', (e) => {
+        if (e.target.value && isValidUserId(activeUserId)) {
+          selectPatientVfTest(activeUserId, e.target.value, true);
+        }
+      });
 
       // VF File Upload / Export / Template / Sample
       function openVfFilePicker() {
@@ -3817,6 +4033,7 @@
         reader.onload = () => {
           try {
             const parsed = parseVfFileText(file.name, String(reader.result || ''));
+            parsed.eye = parsed.eye || vfTestConfig.eye || 'OU';
             setActiveVfProfile(parsed, `Loaded "${parsed.name}" (${parsed.meridians.length} meridians).`);
             config.zone = 'vf-border';
             syncAllControlsFromConfig();
@@ -3832,6 +4049,7 @@
 
       // Kinetic VF Test Settings & Controls
       function syncVfTestControls() {
+        setPressed('.vfeye-btn', 'data-vfeye', vfTestConfig.eye);
         setPressed('.vfsector-btn', 'data-vfsectors', vfTestConfig.sectors);
         setPressed('.vftargetcolor-btn', 'data-vftargetcolor', vfTestConfig.targetColor);
         setPressed('.vfbg-btn', 'data-vfbg', vfTestConfig.bgColor);
@@ -3841,6 +4059,13 @@
         $('vfShowGridToggle').checked = vfTestConfig.showGrid;
         updateVfHud();
       }
+
+      document.querySelectorAll('.vfeye-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          vfTestConfig.eye = btn.getAttribute('data-vfeye');
+          syncVfTestControls();
+        });
+      });
 
       document.querySelectorAll('.vfsector-btn').forEach(btn => {
         btn.addEventListener('click', () => {
