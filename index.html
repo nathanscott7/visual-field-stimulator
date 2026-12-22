@@ -214,6 +214,28 @@
       border-radius: 0;
       border: none;
     }
+    #app.immersive-mode {
+      max-width: none;
+      width: 100vw;
+      height: 100dvh;
+      padding: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+    #app.immersive-mode #appHeader {
+      display: none;
+    }
+    #app.immersive-mode > main:not(.hidden) {
+      height: 100dvh;
+      margin: 0 !important;
+    }
+    #app.immersive-mode .canvas-shell {
+      width: 100vw;
+      height: 100dvh;
+      min-height: 100dvh;
+      border-radius: 0;
+      border: none;
+    }
     .drawer-panel {
       transform: translateX(100%);
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -660,6 +682,7 @@
         <!-- Sleek Kinetic VF HUD -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] z-10">
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button id="btnVfBackSetup" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Back to Configure">← Menu</button>
             <span class="font-semibold px-2.5 py-0.5 rounded-full btn-primary">Kinetic VF Test</span>
             <span class="font-mono tabular-nums px-2 py-0.5 rounded-md surface-subtle">Sector <strong id="vfHudStep">0</strong>/<span id="vfHudTotal">8</span></span>
             <span id="vfHudSpeed" class="hidden sm:inline font-mono text-muted">3.0 °/s</span>
@@ -864,6 +887,7 @@
         <!-- Sleek Session HUD -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] z-10">
           <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <button id="btnSessionBackSetup" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Back to Configure">← Menu</button>
             <span id="hudModeBadge" class="font-semibold px-2.5 py-0.5 rounded-full btn-primary">Tapping</span>
             <span id="hudFieldBadge" class="font-medium">Left Hemianopsia</span>
             <span id="hudZoneBadge" class="hidden sm:inline px-2 py-0.5 rounded-md surface-subtle font-mono text-muted">Full Field</span>
@@ -881,7 +905,7 @@
               <span>Settings</span>
             </button>
             <button id="btnPause" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Pause</button>
-            <button id="btnFullscreen" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer hidden sm:inline-flex">Fullscreen</button>
+            <button id="btnFullscreen" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Fullscreen</button>
             <button id="btnEndSession" type="button" class="btn-danger px-2.5 py-1 rounded-lg text-xs font-medium hover:opacity-90 cursor-pointer">End</button>
           </div>
         </div>
@@ -2695,9 +2719,30 @@
       }
 
       // =========================================================
-      // NAVIGATION & IN-SESSION DRAWER
+      // NAVIGATION, DEFAULT FULLSCREEN & IN-SESSION DRAWER
       // =========================================================
+      function enterNativeFullscreen(shellEl) {
+        if (!shellEl || document.fullscreenElement) return;
+        try {
+          const p = shellEl.requestFullscreen?.();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {}
+      }
+
+      function exitNativeFullscreen() {
+        if (!document.fullscreenElement) return;
+        try {
+          const p = document.exitFullscreen?.();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {}
+      }
+
       function switchView(name) {
+        const isImmersive = name === 'session' || name === 'vf';
+        $('app').classList.toggle('immersive-mode', isImmersive);
+        if (!isImmersive) {
+          exitNativeFullscreen();
+        }
         if (name !== 'session' && drawerOpen) {
           closeSettingsDrawer(false);
         }
@@ -2714,12 +2759,12 @@
           syncAllControlsFromConfig();
           requestAnimationFrame(drawFieldPreview);
         } else if (name === 'vf') {
-          syncCanvasDpr(vfCanvas);
+          requestAnimationFrame(() => syncCanvasDpr(vfCanvas));
           if (!vfTest) prepareVfTest(false);
           renderVfFindingsUI();
           startVfRenderLoop();
         } else if (name === 'session') {
-          syncCanvasDpr(stimCanvas);
+          requestAnimationFrame(() => syncCanvasDpr(stimCanvas));
           if (!session) prepareSession(false);
           startRenderLoop();
         } else if (name === 'results') {
@@ -3689,8 +3734,12 @@
       $('navVF').addEventListener('click', () => {
         if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
         switchView('vf');
+        enterNativeFullscreen($('vfShell'));
       });
-      $('navSession').addEventListener('click', () => switchView('session'));
+      $('navSession').addEventListener('click', () => {
+        switchView('session');
+        enterNativeFullscreen($('canvasShell'));
+      });
       $('navResults').addEventListener('click', () => {
         if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
         switchView('results');
@@ -3756,7 +3805,10 @@
       $('btnVfDownloadJson').addEventListener('click', exportVfJson);
       $('btnVfDownloadCsv').addEventListener('click', exportVfCsv);
       $('btnVfLoadSample').addEventListener('click', loadSampleHemiVf);
-      $('btnGoToVfTest').addEventListener('click', () => switchView('vf'));
+      $('btnGoToVfTest').addEventListener('click', () => {
+        switchView('vf');
+        enterNativeFullscreen($('vfShell'));
+      });
 
       $('vfFileInput').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
@@ -3825,12 +3877,23 @@
 
       $('btnVfOverlayStart').addEventListener('click', () => {
         ensureAudio();
+        enterNativeFullscreen($('vfShell'));
         if (vfDrawerOpen) closeVfSettingsDrawer(false);
         if (vfTest && vfTest.state === 'paused') {
           toggleVfPause();
         } else {
           prepareVfTest(true);
         }
+      });
+      $('btnVfBackSetup').addEventListener('click', () => {
+        if (vfTest && (vfTest.state === 'moving' || vfTest.state === 'iti')) toggleVfPause();
+        exitNativeFullscreen();
+        switchView('setup');
+      });
+      $('btnSessionBackSetup').addEventListener('click', () => {
+        if (session && (session.state === 'active' || session.state === 'iti')) togglePause();
+        exitNativeFullscreen();
+        switchView('setup');
       });
       $('btnVfOverlaySettings').addEventListener('click', openVfSettingsDrawer);
       $('btnVfSettings').addEventListener('click', toggleVfSettingsDrawer);
@@ -3842,8 +3905,8 @@
       $('btnVfReset').addEventListener('click', () => prepareVfTest(false));
       $('btnVfFullscreen').addEventListener('click', () => {
         const shell = $('vfShell');
-        if (!document.fullscreenElement) shell.requestFullscreen?.().catch(() => {});
-        else document.exitFullscreen?.().catch(() => {});
+        if (!document.fullscreenElement) enterNativeFullscreen(shell);
+        else exitNativeFullscreen();
       });
 
       vfCanvas.addEventListener('pointerdown', () => {
@@ -3852,13 +3915,17 @@
       $('btnVfSeeIt').addEventListener('click', () => {
         if (vfDrawerOpen) return;
         if (vfTest && vfTest.state === 'moving') recordVfResponse(false);
-        else if (!vfTest || vfTest.state === 'ready') { ensureAudio(); prepareVfTest(true); }
+        else if (!vfTest || vfTest.state === 'ready') {
+          ensureAudio();
+          enterNativeFullscreen($('vfShell'));
+          prepareVfTest(true);
+        }
       });
 
       function activateVfBorderTreatment() {
         if (!vfProfile) return;
         if (vfDrawerOpen) closeVfSettingsDrawer(false);
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        exitNativeFullscreen();
         config.zone = 'vf-border';
         syncAllControlsFromConfig();
         switchView('setup');
@@ -3876,11 +3943,13 @@
         }
         ensureAudio();
         switchView('session');
+        enterNativeFullscreen($('canvasShell'));
         prepareSession(true);
       });
 
       $('btnOverlayResume').addEventListener('click', () => {
         ensureAudio();
+        enterNativeFullscreen($('canvasShell'));
         togglePause();
       });
       $('btnOverlayDrawer').addEventListener('click', () => {
@@ -3986,6 +4055,7 @@
       $('btnRunAgain').addEventListener('click', () => {
         ensureAudio();
         switchView('session');
+        enterNativeFullscreen($('canvasShell'));
         prepareSession(true);
       });
       $('btnExportCsv').addEventListener('click', exportCsv);
