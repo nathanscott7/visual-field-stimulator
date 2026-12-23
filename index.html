@@ -381,25 +381,25 @@
                 <span id="vfProfileBadge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded surface-card">No VF loaded</span>
               </div>
 
-              <!-- 7-Digit Patient ID Save / Load & Multi-VF List -->
+              <!-- 3-Digit Patient ID Save / Load & Multi-VF List -->
               <div class="surface-card rounded-lg p-2.5 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <label for="setupUserIdInput" class="text-xs font-semibold">Patient ID (7-digit)</label>
+                  <label for="setupUserIdInput" class="text-xs font-semibold">Patient ID (3-digit)</label>
                   <span id="setupUserCountBadge" class="text-[11px] font-mono text-muted">0 patients</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <input id="setupUserIdInput" type="text" inputmode="numeric" maxlength="7" placeholder="0000001" class="deg-input !w-28 !text-center font-semibold tracking-wider" aria-label="7-digit Patient ID" />
+                  <input id="setupUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit Patient ID" />
                   <button id="btnLoadUserSetup" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Load ID</button>
                   <button id="btnSaveUserSetup" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Save VF</button>
                 </div>
                 <select id="setupSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--background,#f8fafc)] text-[var(--foreground,#0f172a)] text-xs font-mono">
-                  <option value="">— Select saved 7-digit Patient ID —</option>
+                  <option value="">— Select saved 3-digit Patient ID —</option>
                 </select>
                 <div id="setupPatientVfList" class="hidden space-y-1.5 pt-1 max-h-44 overflow-y-auto"></div>
               </div>
 
               <div id="vfProfileEmptyHint" class="text-xs text-muted leading-snug">
-                Run a Kinetic VF Test, load a 7-digit Patient ID, or upload a visual field file (JSON/CSV) to place targets along the edge of visual field loss.
+                Run a Kinetic VF Test, load a 3-digit Patient ID, or upload a visual field file (JSON/CSV) to place targets along the edge of visual field loss.
               </div>
 
               <div class="flex flex-wrap gap-1.5">
@@ -673,6 +673,79 @@
             </div>
           </div>
 
+          <!-- Card 4: Screen Size & Viewing Distance Calibration (43" / 18" Standard) -->
+          <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full btn-primary text-xs font-bold flex items-center justify-center shrink-0">4</span>
+                <div>
+                  <h2 class="text-sm font-semibold leading-tight">Display &amp; Viewing Distance Calibration</h2>
+                  <p class="text-xs text-muted">Standardized in degrees for 43" screen width at 18" distance</p>
+                </div>
+              </div>
+              <span id="calSummaryBadge" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full surface-subtle">43.0" @ 18.0"</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="surface-subtle rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="calScreenWidthInput" class="font-semibold">Screen Width</label>
+                  <div class="flex items-center gap-1">
+                    <input id="calScreenWidthInput" type="number" min="5" max="100" step="0.5" value="43" class="deg-input" />
+                    <span class="font-mono text-muted">in</span>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" data-calwidth="43" class="calwidth-btn seg-btn no-check px-2 py-0.5 rounded-md text-[11px]" aria-pressed="true">43" Std</button>
+                  <button type="button" data-calwidth="27" class="calwidth-btn seg-btn no-check px-2 py-0.5 rounded-md text-[11px]" aria-pressed="false">27"</button>
+                  <button type="button" data-calwidth="24" class="calwidth-btn seg-btn no-check px-2 py-0.5 rounded-md text-[11px]" aria-pressed="false">24"</button>
+                  <button type="button" data-calwidth="15.6" class="calwidth-btn seg-btn no-check px-2 py-0.5 rounded-md text-[11px]" aria-pressed="false">15.6"</button>
+                  <button type="button" data-calwidth="13" class="calwidth-btn seg-btn no-check px-2 py-0.5 rounded-md text-[11px]" aria-pressed="false">13"</button>
+                </div>
+              </div>
+
+              <div class="surface-subtle rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="calDistanceInput" class="font-semibold">Viewing Distance</label>
+                  <div class="flex items-center gap-1">
+                    <input id="calDistanceInput" type="number" min="8" max="60" step="0.5" value="18" class="deg-input" />
+                    <span class="font-mono text-muted">in</span>
+                  </div>
+                </div>
+                <div id="calReadout" class="text-[11px] font-mono text-muted leading-snug">
+                  18.0" (45.7 cm) · 10°=3.2" · 20°=6.6" · 30°=10.4"
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Credit Card / Ruler Calibration -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button id="btnToggleCardCal" type="button" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Calibrate with Credit Card (3.37")</button>
+              <button id="btnResetCalStandard" type="button" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Reset to 43" / 18" Standard</button>
+            </div>
+
+            <div id="cardCalPanel" class="hidden surface-subtle rounded-xl p-3.5 space-y-3 text-xs">
+              <p class="text-muted leading-relaxed">
+                Hold a standard credit card (<strong>3.37" / 85.6 mm</strong> wide) or ruler directly against the screen and drag the slider until the blue box matches the card's exact width.
+              </p>
+              <div class="flex justify-center py-2 overflow-x-auto">
+                <div id="calCardBox" class="rounded-lg border-2 border-[var(--primary,#2563eb)] flex items-center justify-center text-xs font-mono font-semibold shrink-0" style="width: 150px; height: 95px; background: color-mix(in srgb, var(--primary,#2563eb) 14%, var(--card,#ffffff));">
+                  3.37" Card
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between font-mono text-[11px] text-muted">
+                  <span>Adjust card width</span>
+                  <span id="calCardPxLabel">150 px</span>
+                </div>
+                <input id="calCardSlider" type="range" min="80" max="520" step="1" value="150" class="w-full" />
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button id="btnApplyCardCal" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Apply Screen Calibration</button>
+              </div>
+            </div>
+          </div>
+
         </section>
       </div>
     </main>
@@ -688,6 +761,7 @@
             <span id="vfHudEye" class="font-mono font-semibold px-2 py-0.5 rounded-md surface-subtle">OU</span>
             <span class="font-mono tabular-nums px-2 py-0.5 rounded-md surface-subtle">Sector <strong id="vfHudStep">0</strong>/<span id="vfHudTotal">8</span></span>
             <span id="vfHudSpeed" class="hidden sm:inline font-mono text-muted">3.0 °/s</span>
+            <span id="vfHudCal" class="hidden md:inline font-mono px-2 py-0.5 rounded-md surface-subtle text-muted">43" @ 18"</span>
             <span id="vfHudStatus" class="text-muted">Ready</span>
           </div>
           <div class="flex items-center gap-1.5">
@@ -720,6 +794,9 @@
           <div id="vfOverlay" class="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 z-20">
             <div class="max-w-md w-full surface-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
               <h3 id="vfOverlayTitle" class="text-base font-semibold">Kinetic Visual Field Test</h3>
+              <div id="vfDistancePrompt" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--primary,#2563eb)]" style="background: color-mix(in srgb, var(--primary,#2563eb) 12%, var(--card,#ffffff));">
+                Viewing Distance: Position eyes 18" (45.7 cm) from the center of the screen.
+              </div>
               <p id="vfOverlayDesc" class="text-xs text-muted leading-relaxed">
                 Keep your eyes fixed on the central cross (+). A circle will move slowly inward from the outer edge across 8 meridians. Tap anywhere on the screen (or press Spacebar) the instant you see it.
               </p>
@@ -747,7 +824,10 @@
             <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
               <!-- Kinetic Test Parameters -->
               <div class="space-y-3.5">
-                <div class="font-semibold text-sm">Kinetic Test Parameters</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-sm">Kinetic Test Parameters</span>
+                  <button id="btnVfResetDefaults" type="button" class="btn-ghost px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer" title="Restore default VF test settings">Reset to Default</button>
+                </div>
 
                 <!-- Eye Tested: OD / OS / OU -->
                 <div class="space-y-1.5">
@@ -830,7 +910,7 @@
                 </label>
               </div>
 
-              <!-- VF Findings & 7-Digit Patient ID Save / Load -->
+              <!-- VF Findings & 3-Digit Patient ID Save / Load -->
               <div class="space-y-3 pt-3 border-t border-[var(--border,#cbd5e1)]">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-sm font-semibold">Active Visual Field Map</span>
@@ -839,17 +919,17 @@
 
                 <div class="surface-subtle rounded-xl p-2.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <label for="vfUserIdInput" class="font-semibold">Patient ID (7-digit)</label>
+                    <label for="vfUserIdInput" class="font-semibold">Patient ID (3-digit)</label>
                     <span id="vfUserCountBadge" class="text-[11px] font-mono text-muted">0 patients</span>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="7" placeholder="0000001" class="deg-input !w-28 !text-center font-semibold tracking-wider" aria-label="7-digit Patient ID" />
+                    <input id="vfUserIdInput" type="text" inputmode="numeric" maxlength="3" placeholder="001" class="deg-input !w-20 !text-center font-semibold tracking-widest" aria-label="3-digit Patient ID" />
                     <button id="btnSaveUserVf" type="button" class="btn-primary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Save VF</button>
                     <button id="btnLoadUserVf" type="button" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">Load</button>
                     <button id="btnDeleteUserVf" type="button" class="btn-ghost px-2 py-1 rounded-lg text-xs font-medium cursor-pointer" title="Delete all saved VFs for this Patient ID">Del</button>
                   </div>
                   <select id="vfSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
-                    <option value="">— Saved 7-digit Patient IDs —</option>
+                    <option value="">— Saved 3-digit Patient IDs —</option>
                   </select>
                   <div id="vfUserStatus" class="hidden text-xs font-medium"></div>
                   <div id="vfPatientVfList" class="hidden space-y-1.5 pt-1 max-h-44 overflow-y-auto"></div>
@@ -939,6 +1019,9 @@
           <div id="stageOverlay" class="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px] p-4 z-20">
             <div class="max-w-sm w-full surface-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
               <h3 id="overlayTitle" class="text-base font-semibold">Ready to Begin</h3>
+              <div id="sessionDistancePrompt" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--primary,#2563eb)]" style="background: color-mix(in srgb, var(--primary,#2563eb) 12%, var(--card,#ffffff));">
+                Viewing Distance: Position eyes 18" (45.7 cm) from the center of the screen.
+              </div>
               <p id="overlayDesc" class="text-xs text-muted leading-relaxed">
                 Keep your eyes centered on the fixation cross (+). Targets will appear inside your selected blind field.
               </p>
@@ -1014,7 +1097,7 @@
 
                 <div id="drawerVfBorderControls" class="hidden surface-subtle rounded-xl p-2.5 space-y-2.5">
                   <div class="space-y-1">
-                    <label for="drawerSavedUsersSelect" class="text-muted block">Patient ID (7-digit)</label>
+                    <label for="drawerSavedUsersSelect" class="text-muted block">Patient ID (3-digit)</label>
                     <select id="drawerSavedUsersSelect" class="w-full px-2 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
                       <option value="">— Switch saved Patient ID —</option>
                     </select>
@@ -1260,11 +1343,24 @@
       <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold">Saved Sessions</h2>
-            <p class="text-xs text-muted">Stored locally in this browser to track visual field progress</p>
+            <h2 class="text-sm font-semibold">Saved Sessions by Patient ID</h2>
+            <p class="text-xs text-muted">Filter training history by 3-digit Patient ID or inspect all saved sessions</p>
           </div>
           <button id="btnClearHistory" type="button" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Clear History</button>
         </div>
+
+        <!-- 3-Digit Patient ID Filter Bar -->
+        <div class="flex flex-wrap items-center gap-2 surface-subtle rounded-xl p-3 text-xs">
+          <label for="historyPatientSelect" class="font-semibold shrink-0">Patient ID:</label>
+          <select id="historyPatientSelect" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] text-xs font-mono">
+            <option value="">All Patients</option>
+          </select>
+          <input id="historyPatientInput" type="text" inputmode="numeric" maxlength="3" placeholder="Filter 3-digit ID" class="deg-input !w-28 !text-center font-semibold tracking-widest" aria-label="Filter history by 3-digit Patient ID" />
+        </div>
+
+        <!-- Per-Patient Summary Strip -->
+        <div id="historyPatientSummary" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+
         <div id="historyList" class="space-y-2"></div>
       </div>
     </main>
@@ -1351,7 +1447,15 @@
         guides: false
       };
 
-      const vfTestConfig = {
+      const CALIBRATION_STORAGE_KEY = 'vf_stimulator_calibration_v1';
+      const CALIBRATION_DEFAULTS = {
+        screenWidthIn: 43.0,     // Standardized 43" screen width
+        distanceIn: 18.0,        // Standardized 18" viewing distance
+        pxPerInchOverride: null  // Optional direct credit-card calibration override
+      };
+      const calibration = { ...CALIBRATION_DEFAULTS };
+
+      const VF_TEST_DEFAULTS = {
         eye: 'OU',                // 'OD' (Right) | 'OS' (Left) | 'OU' (Both)
         sectors: 8,               // 8 (45°) or 12 (30°)
         speedDegPerSec: 3.0,      // Slow peripheral-to-central speed (°/s)
@@ -1360,6 +1464,8 @@
         sizeMode: 'medium',       // 'small' | 'medium' | 'large'
         showGrid: false
       };
+      const vfTestConfig = { ...VF_TEST_DEFAULTS };
+      let historyFilterPatientId = '';
 
       let vfProfile = null;       // Active VF map: { name, source, createdAt, meridians: [{angleDeg, radiusDeg}] }
       let vfTest = null;          // Active kinetic VF test run
@@ -1529,14 +1635,74 @@
         };
       }
 
-      // Convert degrees (xDeg, yDeg) to canvas pixels using isotropic scale based on half-min-dimension
+      // =========================================================
+      // PHYSICAL SCREEN & VIEWING DISTANCE CALIBRATION (43" @ 18")
+      // =========================================================
+      function loadCalibration() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(CALIBRATION_STORAGE_KEY) || 'null');
+          if (saved && typeof saved === 'object') {
+            if (Number.isFinite(Number(saved.screenWidthIn)) && Number(saved.screenWidthIn) >= 5) {
+              calibration.screenWidthIn = Number(saved.screenWidthIn);
+            }
+            if (Number.isFinite(Number(saved.distanceIn)) && Number(saved.distanceIn) >= 8) {
+              calibration.distanceIn = Number(saved.distanceIn);
+            }
+            calibration.pxPerInchOverride = Number.isFinite(Number(saved.pxPerInchOverride)) && Number(saved.pxPerInchOverride) > 10
+              ? Number(saved.pxPerInchOverride)
+              : null;
+          }
+        } catch {}
+      }
+
+      function saveCalibration() {
+        try {
+          localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(calibration));
+        } catch {}
+      }
+
+      function getEffectivePxPerInch() {
+        if (calibration.pxPerInchOverride && calibration.pxPerInchOverride > 10) {
+          return calibration.pxPerInchOverride;
+        }
+        const screenCssW = (window.screen && window.screen.width) ? window.screen.width : window.innerWidth;
+        return Math.max(15, screenCssW / Math.max(5, calibration.screenWidthIn));
+      }
+
+      // True tangent-screen pixel radius for angular eccentricity (deg) at viewing distance (in)
+      function degToRadiusPx(deg, w, h, usePhysical = false) {
+        if (usePhysical) {
+          const rad = (Math.min(75, Math.max(0, deg)) * Math.PI) / 180;
+          return calibration.distanceIn * Math.tan(rad) * getEffectivePxPerInch();
+        }
+        const pxPerDeg = (Math.min(w, h) * 0.46) / MAX_FIELD_DEG;
+        return deg * pxPerDeg;
+      }
+
+      function getMaxVisibleDeg(w, h) {
+        const halfMin = Math.min(w, h) * 0.47;
+        const denom = calibration.distanceIn * getEffectivePxPerInch();
+        if (denom <= 0) return MAX_FIELD_DEG;
+        const deg = (Math.atan(halfMin / denom) * 180) / Math.PI;
+        return Math.max(5, Math.min(MAX_FIELD_DEG, deg));
+      }
+
       function getDegreeScale(w, h) {
         const pxPerDeg = (Math.min(w, h) * 0.46) / MAX_FIELD_DEG;
         return { cx: w / 2, cy: h / 2, pxPerDeg };
       }
 
-      function degToCanvas(xDeg, yDeg, w, h) {
-        const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
+      function degToCanvas(xDeg, yDeg, w, h, usePhysical = false) {
+        const cx = w / 2;
+        const cy = h / 2;
+        if (usePhysical) {
+          const rDeg = Math.hypot(xDeg, yDeg);
+          if (rDeg < 1e-6) return { x: cx, y: cy };
+          const dPx = degToRadiusPx(rDeg, w, h, true);
+          const scale = dPx / rDeg;
+          return { x: cx + xDeg * scale, y: cy + yDeg * scale };
+        }
+        const { pxPerDeg } = getDegreeScale(w, h);
         return {
           x: cx + xDeg * pxPerDeg,
           y: cy + yDeg * pxPerDeg
@@ -1659,9 +1825,8 @@
         }
       }
 
-      function drawVfOverlay(ctx, w, h, profile, cfg, theme, showBorderBand = true) {
+      function drawVfOverlay(ctx, w, h, profile, cfg, theme, showBorderBand = true, usePhysical = false) {
         if (!profile || !profile.meridians || profile.meridians.length < 3) return;
-        const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
         const steps = 180;
 
         ctx.save();
@@ -1671,9 +1836,8 @@
           const a = (i / steps) * 360;
           const r = getVfRadiusAtAngle(profile, a);
           const xy = polarDegToXY(a, r);
-          const px = cx + xy.xDeg * pxPerDeg;
-          const py = cy + xy.yDeg * pxPerDeg;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h, usePhysical);
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
         }
         ctx.closePath();
         ctx.fillStyle = (cfg && cfg.canvasBg === 'light') ? 'rgba(34, 197, 94, 0.12)' : 'rgba(74, 222, 128, 0.13)';
@@ -1689,7 +1853,6 @@
           const ribbonFill = (cfg.canvasBg === 'light') ? 'rgba(37, 99, 235, 0.24)' : 'rgba(56, 189, 248, 0.28)';
           const ribbonStroke = (cfg.canvasBg === 'light') ? 'rgba(37, 99, 235, 0.72)' : 'rgba(56, 189, 248, 0.80)';
 
-          // Draw contiguous angular arcs of the loss edge ribbon
           let arcStart = null;
           const arcs = [];
           for (let a = 0; a < 360; a += 2) {
@@ -1712,17 +1875,15 @@
               const rEdge = getVfRadiusAtAngle(profile, a);
               const { rOut } = getVfBandAtRadius(rEdge, cfg);
               const xy = polarDegToXY(a, rOut);
-              const px = cx + xy.xDeg * pxPerDeg;
-              const py = cy + xy.yDeg * pxPerDeg;
-              if (a === a0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h, usePhysical);
+              if (a === a0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
             }
             for (let a = a1; a >= a0; a -= 2) {
               const rEdge = getVfRadiusAtAngle(profile, a);
               const { rIn } = getVfBandAtRadius(rEdge, cfg);
               const xy = polarDegToXY(a, rIn);
-              const px = cx + xy.xDeg * pxPerDeg;
-              const py = cy + xy.yDeg * pxPerDeg;
-              ctx.lineTo(px, py);
+              const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h, usePhysical);
+              ctx.lineTo(pt.x, pt.y);
             }
             ctx.closePath();
             ctx.fill();
@@ -1733,25 +1894,25 @@
         // 3. Plot measured meridian vertices
         profile.meridians.forEach((m) => {
           const xy = polarDegToXY(m.angleDeg, m.radiusDeg);
-          const px = cx + xy.xDeg * pxPerDeg;
-          const py = cy + xy.yDeg * pxPerDeg;
+          const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h, usePhysical);
           ctx.fillStyle = m.radiusDeg < 26 ? '#f59e0b' : '#22c55e';
           ctx.beginPath();
-          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
           ctx.fill();
         });
         ctx.restore();
       }
 
-      function drawDegreeGridAndZone(ctx, w, h, cfg, theme, drawZoneShade = true, profileOverride = null) {
-        const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
+      function drawDegreeGridAndZone(ctx, w, h, cfg, theme, drawZoneShade = true, profileOverride = null, usePhysical = false) {
+        const cx = w / 2;
+        const cy = h / 2;
 
         // Concentric degree rings (10°, 20°, 30°)
         ctx.save();
         ctx.strokeStyle = theme.grid;
         ctx.lineWidth = 1;
         [10, 20, 30].forEach((deg) => {
-          const r = deg * pxPerDeg;
+          const r = degToRadiusPx(deg, w, h, usePhysical);
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
           ctx.stroke();
@@ -1774,7 +1935,7 @@
         if (drawZoneShade) {
           const activeProfile = profileOverride || vfProfile;
           if (cfg.zone === 'vf-border' && activeProfile) {
-            drawVfOverlay(ctx, w, h, activeProfile, cfg, theme, true);
+            drawVfOverlay(ctx, w, h, activeProfile, cfg, theme, true, usePhysical);
             ctx.restore();
             return;
           }
@@ -1789,19 +1950,21 @@
 
           if (isHemianopsia(cfg.field)) {
             const sign = cfg.field === 'left-hemi' ? -1 : 1;
-            const x1 = cx + sign * startDeg * pxPerDeg;
-            const x2 = cx + sign * endDeg * pxPerDeg;
+            const r1 = degToRadiusPx(startDeg, w, h, usePhysical);
+            const r2 = degToRadiusPx(endDeg, w, h, usePhysical);
+            const x1 = cx + sign * r1;
+            const x2 = cx + sign * r2;
             const rx = Math.min(x1, x2);
             const rw = Math.abs(x2 - x1);
-            const halfH = 22 * pxPerDeg;
+            const halfH = degToRadiusPx(22, w, h, usePhysical);
             ctx.beginPath();
             ctx.roundRect(rx, cy - halfH, rw, halfH * 2, 6);
             ctx.fill();
             ctx.stroke();
           } else {
             const [a0, a1] = getQuadrantAngles(cfg.field);
-            const rIn = startDeg * pxPerDeg;
-            const rOut = endDeg * pxPerDeg;
+            const rIn = degToRadiusPx(startDeg, w, h, usePhysical);
+            const rOut = degToRadiusPx(endDeg, w, h, usePhysical);
             ctx.beginPath();
             ctx.arc(cx, cy, rOut, a0, a1, false);
             ctx.arc(cx, cy, rIn, a1, a0, true);
@@ -2026,14 +2189,14 @@
       }
 
       // =========================================================
-      // VF PROFILE STORAGE, 7-DIGIT PATIENT MULTI-VF PROFILES & UI
+      // VF PROFILE STORAGE, 3-DIGIT PATIENT MULTI-VF PROFILES & UI
       // =========================================================
       function sanitizeUserId(raw) {
-        return String(raw || '').replace(/\D/g, '').slice(0, 7);
+        return String(raw || '').replace(/\D/g, '').slice(0, 3);
       }
 
       function isValidUserId(id) {
-        return /^\d{7}$/.test(String(id || ''));
+        return /^\d{3}$/.test(String(id || ''));
       }
 
       function formatVfDate(iso) {
@@ -2214,8 +2377,8 @@
         $('vfUserCountBadge').textContent = countLabel;
 
         const selects = [
-          { el: $('setupSavedUsersSelect'), placeholder: '— Select saved 7-digit Patient ID —' },
-          { el: $('vfSavedUsersSelect'), placeholder: '— Saved 7-digit Patient IDs —' },
+          { el: $('setupSavedUsersSelect'), placeholder: '— Select saved 3-digit Patient ID —' },
+          { el: $('vfSavedUsersSelect'), placeholder: '— Saved 3-digit Patient IDs —' },
           { el: $('drawerSavedUsersSelect'), placeholder: '— Switch saved Patient ID —' }
         ];
 
@@ -2271,7 +2434,7 @@
       function saveCurrentVfForUser(rawId) {
         const id = sanitizeUserId(rawId);
         if (!isValidUserId(id)) {
-          showUserStatus('Enter a 7-digit numeric Patient ID (e.g., 0000001).', true);
+          showUserStatus('Enter a 3-digit numeric Patient ID (e.g., 001 to 999).', true);
           return false;
         }
         if (!vfProfile || !Array.isArray(vfProfile.meridians) || vfProfile.meridians.length < 4) {
@@ -2326,7 +2489,7 @@
       function loadVfForUser(rawId, activateBorderZone = true) {
         const id = sanitizeUserId(rawId);
         if (!isValidUserId(id)) {
-          showUserStatus('Enter a 7-digit numeric Patient ID (e.g., 0000001).', true);
+          showUserStatus('Enter a 3-digit numeric Patient ID (e.g., 001 to 999).', true);
           return false;
         }
         const store = loadUserVfStore();
@@ -2341,7 +2504,7 @@
       function deleteVfForUser(rawId) {
         const id = sanitizeUserId(rawId);
         if (!isValidUserId(id)) {
-          showUserStatus('Select or enter a 7-digit Patient ID to delete.', true);
+          showUserStatus('Select or enter a 3-digit Patient ID to delete.', true);
           return;
         }
         const store = loadUserVfStore();
@@ -2682,16 +2845,27 @@
           finishVfTest();
           return;
         }
+        const rect = vfCanvas.getBoundingClientRect();
+        const startR = getMaxVisibleDeg(rect.width || window.innerWidth, rect.height || window.innerHeight);
         const angleDeg = vfTest.queue.shift();
         vfTest.current = {
           angleDeg,
-          radiusDeg: MAX_FIELD_DEG,
+          radiusDeg: startR,
           startedAt: performance.now()
         };
         vfTest.lastFrameTs = performance.now();
         vfTest.state = 'moving';
         updateVfHud();
         playTone('onset');
+      }
+
+      function resetVfTestSettingsToDefault(showFeedback = false) {
+        Object.assign(vfTestConfig, VF_TEST_DEFAULTS);
+        syncVfTestControls();
+        prepareVfTest(false);
+        if (showFeedback) {
+          showVfToast('VF settings reset to defaults', 'info');
+        }
       }
 
       function recordVfResponse(reachedCenter = false) {
@@ -2808,19 +2982,21 @@
         // Show reference degree rings when toggled on OR when finished/ready with a loaded VF
         const showResultsOverlay = (!vfTest || vfTest.state === 'done' || vfTest.state === 'ready') && vfProfile;
         if (vfTestConfig.showGrid || showResultsOverlay) {
-          const { cx, cy, pxPerDeg } = getDegreeScale(w, h);
+          const cx = w / 2;
+          const cy = h / 2;
           ctx.save();
           ctx.strokeStyle = theme.grid;
           ctx.lineWidth = 1;
           [10, 20, 30].forEach(deg => {
+            const rPx = degToRadiusPx(deg, w, h, true);
             ctx.beginPath();
-            ctx.arc(cx, cy, deg * pxPerDeg, 0, Math.PI * 2);
+            ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
             ctx.stroke();
             ctx.fillStyle = theme.text;
             ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
-            ctx.fillText(`${deg}°`, cx + deg * pxPerDeg - 10, cy + 3);
+            ctx.fillText(`${deg}°`, cx + rPx - 10, cy + 3);
           });
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
@@ -2832,7 +3008,7 @@
 
         // Draw completed isopter + VF border preview when idle/done
         if (showResultsOverlay) {
-          drawVfOverlay(ctx, w, h, vfProfile, { ...config, canvasBg: vfTestConfig.bgColor === '#f1f5f9' ? 'light' : 'dark' }, theme, true);
+          drawVfOverlay(ctx, w, h, vfProfile, { ...config, canvasBg: vfTestConfig.bgColor === '#f1f5f9' ? 'light' : 'dark' }, theme, true, true);
         }
 
         // Advance and draw active moving kinetic target
@@ -2845,7 +3021,7 @@
             recordVfResponse(true);
           } else {
             const xy = polarDegToXY(vfTest.current.angleDeg, vfTest.current.radiusDeg);
-            const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h);
+            const pt = degToCanvas(xy.xDeg, xy.yDeg, w, h, true);
             const sizeMap = { small: 6, medium: 9.5, large: 14 };
             const rPx = sizeMap[vfTestConfig.sizeMode] || 9.5;
             ctx.save();
@@ -2862,7 +3038,7 @@
           vfTest.ripples = vfTest.ripples.filter(r => now - r.start < 450);
           vfTest.ripples.forEach(r => {
             const prog = (now - r.start) / 450;
-            const pt = degToCanvas(r.xDeg, r.yDeg, w, h);
+            const pt = degToCanvas(r.xDeg, r.yDeg, w, h, true);
             ctx.save();
             ctx.strokeStyle = r.hit ? '#22c55e' : '#f59e0b';
             ctx.globalAlpha = 1 - prog;
@@ -2970,7 +3146,7 @@
           requestAnimationFrame(drawFieldPreview);
         } else if (name === 'vf') {
           requestAnimationFrame(() => syncCanvasDpr(vfCanvas));
-          if (!vfTest) prepareVfTest(false);
+          resetVfTestSettingsToDefault(false);
           renderVfFindingsUI();
           startVfRenderLoop();
         } else if (name === 'session') {
@@ -3287,7 +3463,7 @@
           return;
         }
 
-        const posPx = degToCanvas(trial.xDeg, trial.yDeg, rect.width, rect.height);
+        const posPx = degToCanvas(trial.xDeg, trial.yDeg, rect.width, rect.height, true);
         const dist = Math.hypot(px - posPx.x, py - posPx.y);
         const hitRadius = Math.max(trial.radius * 1.65, 44);
 
@@ -3395,14 +3571,14 @@
 
         // Show degree grid + shaded zone if Guides enabled OR while Settings drawer is open (for instant visual calibration!)
         if (config.guides || drawerOpen) {
-          drawDegreeGridAndZone(ctx, w, h, config, theme, true);
+          drawDegreeGridAndZone(ctx, w, h, config, theme, true, null, true);
         }
 
         // Active stimulus
         if (session && session.state === 'active' && session.currentTrial) {
           const t = session.currentTrial;
           if (!t.isCatch && t.visible) {
-            const p = degToCanvas(t.xDeg, t.yDeg, w, h);
+            const p = degToCanvas(t.xDeg, t.yDeg, w, h, true);
             const baseAlpha = session.config.contrast / 100;
 
             let alpha = baseAlpha;
@@ -3487,6 +3663,9 @@
         return {
           id: raw.id,
           completedAt: raw.completedAt,
+          patientId: isValidUserId(activeUserId) ? activeUserId : '',
+          vfEye: (raw.config.zone === 'vf-border' && vfProfile && vfProfile.eye) ? vfProfile.eye : '',
+          calibration: { screenWidthIn: calibration.screenWidthIn, distanceIn: calibration.distanceIn },
           config: raw.config,
           vfProfile: raw.config.zone === 'vf-border' && vfProfile ? vfProfile : null,
           results: raw.results,
@@ -3672,24 +3851,81 @@
       }
 
       function renderHistory() {
-        const list = loadHistory();
+        const allList = loadHistory();
+        const store = loadUserVfStore();
+
+        // Collect all known 3-digit Patient IDs from both session history and saved VF profiles
+        const idSet = new Set(Object.keys(store));
+        allList.forEach(s => { if (isValidUserId(s.patientId)) idSet.add(s.patientId); });
+        const allIds = Array.from(idSet).sort();
+
+        const sel = $('historyPatientSelect');
+        if (sel) {
+          sel.innerHTML = `<option value="">All Patients (${allList.length} sessions)</option>`;
+          allIds.forEach(id => {
+            const sessCount = allList.filter(s => s.patientId === id).length;
+            const vfCount = store[id] ? store[id].tests.length : 0;
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = `ID ${id} · ${sessCount} session${sessCount === 1 ? '' : 's'} · ${vfCount} VF${vfCount === 1 ? '' : 's'}`;
+            if (id === historyFilterPatientId) opt.selected = true;
+            sel.appendChild(opt);
+          });
+        }
+        if (document.activeElement !== $('historyPatientInput')) {
+          $('historyPatientInput').value = historyFilterPatientId;
+        }
+
+        const filtered = historyFilterPatientId
+          ? allList.filter(s => s.patientId === historyFilterPatientId)
+          : allList;
+
+        // Per-patient summary strip when a specific 3-digit ID is filtered
+        const summaryEl = $('historyPatientSummary');
+        if (summaryEl) {
+          if (isValidUserId(historyFilterPatientId)) {
+            const vfCount = store[historyFilterPatientId] ? store[historyFilterPatientId].tests.length : 0;
+            const avgRate = filtered.length
+              ? Math.round(filtered.reduce((a, s) => a + (s.metrics ? s.metrics.rate : 0), 0) / filtered.length)
+              : null;
+            const rts = filtered.map(s => s.metrics && s.metrics.avgRt).filter(v => v != null);
+            const avgRt = rts.length ? Math.round(rts.reduce((a, b) => a + b, 0) / rts.length) : null;
+            summaryEl.classList.remove('hidden');
+            summaryEl.innerHTML = `
+              <div class="surface-subtle rounded-xl p-2.5"><div class="text-[11px] text-muted">Patient ID</div><div class="font-mono font-bold text-sm">ID ${historyFilterPatientId}</div></div>
+              <div class="surface-subtle rounded-xl p-2.5"><div class="text-[11px] text-muted">Training Sessions</div><div class="font-mono font-bold text-sm">${filtered.length} (${vfCount} VFs)</div></div>
+              <div class="surface-subtle rounded-xl p-2.5"><div class="text-[11px] text-muted">Avg Score</div><div class="font-mono font-bold text-sm">${avgRate != null ? avgRate + '%' : '—'}</div></div>
+              <div class="surface-subtle rounded-xl p-2.5"><div class="text-[11px] text-muted">Avg Reaction Time</div><div class="font-mono font-bold text-sm">${avgRt != null ? avgRt + ' ms' : '—'}</div></div>
+            `;
+          } else {
+            summaryEl.classList.add('hidden');
+            summaryEl.innerHTML = '';
+          }
+        }
+
         const container = $('historyList');
         container.innerHTML = '';
 
-        if (list.length === 0) {
-          container.innerHTML = '<p class="text-xs text-muted py-4 text-center">No saved sessions yet. Complete a session to record your visual field progress.</p>';
+        if (filtered.length === 0) {
+          container.innerHTML = historyFilterPatientId
+            ? `<p class="text-xs text-muted py-4 text-center">No training sessions recorded yet for Patient ID ${historyFilterPatientId}.</p>`
+            : '<p class="text-xs text-muted py-4 text-center">No saved sessions yet. Complete a session to record your visual field progress.</p>';
           return;
         }
 
-        list.forEach((s) => {
+        filtered.forEach((s) => {
           const dt = new Date(s.completedAt);
           const dateStr = dt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+          const pidBadge = isValidUserId(s.patientId)
+            ? `<span class="px-2 py-0.5 rounded-md surface-card border border-[var(--border,#cbd5e1)] font-mono text-[11px]">ID ${s.patientId}${s.vfEye ? ' · ' + s.vfEye : ''}</span>`
+            : '';
           const row = document.createElement('div');
           row.className = 'flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl surface-subtle';
           row.innerHTML = `
             <div class="space-y-0.5 min-w-0">
               <div class="text-xs font-semibold flex flex-wrap items-center gap-2">
-                <span>${FIELD_LABELS[s.config.field] || s.config.field}</span>
+                ${pidBadge}
+                <span>${s.config.zone === 'vf-border' ? 'VF-Guided Border' : (FIELD_LABELS[s.config.field] || s.config.field)}</span>
                 <span class="px-2 py-0.5 rounded-full btn-primary text-[11px]">${s.config.mode === 'orientation' ? 'Orientation' : 'Tapping'}</span>
                 <span class="text-muted font-normal">${dateStr}</span>
               </div>
@@ -3710,8 +3946,11 @@
       function exportCsv() {
         if (!lastCompletedSession) return;
         const s = lastCompletedSession;
-        const header = ['trial', 'mode', 'field', 'zone', 'border_start_deg', 'border_width_deg', 'x_deg', 'y_deg', 'ecc_deg', 'color', 'flickering', 'flicker_hz', 'shape_or_style', 'orientation', 'guess', 'correct', 'reaction_ms'];
+        const calW = s.calibration ? s.calibration.screenWidthIn : calibration.screenWidthIn;
+        const calD = s.calibration ? s.calibration.distanceIn : calibration.distanceIn;
+        const header = ['patient_id', 'vf_eye', 'screen_width_in', 'view_distance_in', 'trial', 'mode', 'field', 'zone', 'border_start_deg', 'border_width_deg', 'x_deg', 'y_deg', 'ecc_deg', 'color', 'flickering', 'flicker_hz', 'shape_or_style', 'orientation', 'guess', 'correct', 'reaction_ms'];
         const rows = s.results.map(r => [
+          s.patientId || '', s.vfEye || '', calW, calD,
           r.index, s.config.mode, s.config.field, s.config.zone,
           s.config.borderStartDeg ?? '', s.config.borderWidthDeg ?? '',
           r.xDeg != null ? r.xDeg.toFixed(2) : '', r.yDeg != null ? r.yDeg.toFixed(2) : '', r.eccDeg != null ? r.eccDeg.toFixed(2) : '',
@@ -3723,7 +3962,8 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `visual-field-session-${s.config.mode}-${s.config.field}.csv`;
+        const pidSuffix = s.patientId ? `-id${s.patientId}` : '';
+        a.download = `visual-field-session${pidSuffix}-${s.config.mode}-${s.config.field}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -4274,6 +4514,98 @@
         }
       });
 
+      // =========================================================
+      // SCREEN & VIEWING DISTANCE CALIBRATION UI (43" @ 18" STD)
+      // =========================================================
+      function syncCalibrationUI() {
+        const wIn = Number(calibration.screenWidthIn);
+        const dIn = Number(calibration.distanceIn);
+        const cm = (dIn * 2.54).toFixed(1);
+        const pxPerIn = getEffectivePxPerInch();
+        const r10 = (dIn * Math.tan((10 * Math.PI) / 180)).toFixed(1);
+        const r20 = (dIn * Math.tan((20 * Math.PI) / 180)).toFixed(1);
+        const r30 = (dIn * Math.tan((30 * Math.PI) / 180)).toFixed(1);
+
+        const wStr = wIn.toFixed(1).replace(/\.0$/, '');
+        const dStr = dIn.toFixed(1).replace(/\.0$/, '');
+        $('calSummaryBadge').textContent = `${wStr}" @ ${dStr}"`;
+        $('vfHudCal').textContent = `${wStr}" @ ${dStr}"`;
+
+        if (document.activeElement !== $('calScreenWidthInput')) $('calScreenWidthInput').value = wStr;
+        if (document.activeElement !== $('calDistanceInput')) $('calDistanceInput').value = dStr;
+        $('calReadout').textContent = `${dStr}" (${cm} cm) · ${pxPerIn.toFixed(1)} px/in · 10°=${r10}" · 20°=${r20}" · 30°=${r30}"`;
+
+        const promptText = `Viewing Distance: Position eyes ${dStr}" (${cm} cm) from the center of the screen (${wStr}" width).`;
+        $('vfDistancePrompt').textContent = promptText;
+        $('sessionDistancePrompt').textContent = promptText;
+
+        setPressed('.calwidth-btn', 'data-calwidth', wStr);
+
+        // Sync credit card calibration preview box (standard credit card = 3.370 in wide)
+        const cardPx = Math.round(Math.max(80, Math.min(520, pxPerIn * 3.37)));
+        $('calCardSlider').value = cardPx;
+        $('calCardBox').style.width = `${cardPx}px`;
+        $('calCardBox').style.height = `${Math.round(cardPx * (2.125 / 3.37))}px`;
+        $('calCardPxLabel').textContent = `${cardPx} px (${(cardPx / 3.37).toFixed(1)} px/in)`;
+      }
+
+      document.querySelectorAll('.calwidth-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calibration.screenWidthIn = parseFloat(btn.getAttribute('data-calwidth'));
+          calibration.pxPerInchOverride = null;
+          saveCalibration();
+          syncCalibrationUI();
+        });
+      });
+
+      $('calScreenWidthInput').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!Number.isFinite(v) || v < 5 || v > 100) return;
+        calibration.screenWidthIn = v;
+        calibration.pxPerInchOverride = null;
+        saveCalibration();
+        syncCalibrationUI();
+      });
+
+      $('calDistanceInput').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!Number.isFinite(v) || v < 8 || v > 60) return;
+        calibration.distanceIn = v;
+        saveCalibration();
+        syncCalibrationUI();
+      });
+
+      $('btnToggleCardCal').addEventListener('click', () => {
+        $('cardCalPanel').classList.toggle('hidden');
+      });
+
+      $('calCardSlider').addEventListener('input', (e) => {
+        const px = Number(e.target.value);
+        $('calCardBox').style.width = `${px}px`;
+        $('calCardBox').style.height = `${Math.round(px * (2.125 / 3.37))}px`;
+        $('calCardPxLabel').textContent = `${px} px (${(px / 3.37).toFixed(1)} px/in)`;
+      });
+
+      $('btnApplyCardCal').addEventListener('click', () => {
+        const px = Number($('calCardSlider').value);
+        const pxPerIn = px / 3.37;
+        const screenCssW = (window.screen && window.screen.width) ? window.screen.width : window.innerWidth;
+        calibration.pxPerInchOverride = pxPerIn;
+        calibration.screenWidthIn = Number((screenCssW / pxPerIn).toFixed(1));
+        saveCalibration();
+        syncCalibrationUI();
+        $('cardCalPanel').classList.add('hidden');
+      });
+
+      $('btnResetCalStandard').addEventListener('click', () => {
+        Object.assign(calibration, CALIBRATION_DEFAULTS);
+        saveCalibration();
+        syncCalibrationUI();
+      });
+
+      // VF Reset Settings to Default button
+      $('btnVfResetDefaults').addEventListener('click', () => resetVfTestSettingsToDefault(true));
+
       // Results & History Buttons
       $('btnResultsToSetup').addEventListener('click', () => switchView('setup'));
       $('btnBackSetup').addEventListener('click', () => switchView('setup'));
@@ -4288,6 +4620,17 @@
         localStorage.removeItem(STORAGE_KEY);
         lastCompletedSession = null;
         updateHistoryBadge();
+        renderHistory();
+      });
+
+      $('historyPatientSelect').addEventListener('change', (e) => {
+        historyFilterPatientId = e.target.value;
+        renderHistory();
+      });
+      $('historyPatientInput').addEventListener('input', (e) => {
+        const clean = sanitizeUserId(e.target.value);
+        e.target.value = clean;
+        historyFilterPatientId = clean.length === 3 ? clean : '';
         renderHistory();
       });
 
@@ -4307,6 +4650,8 @@
       // =========================================================
       // INITIALIZE
       // =========================================================
+      loadCalibration();
+      syncCalibrationUI();
       loadStoredVfProfile();
       renderSavedUsersDropdowns();
       syncVfTestControls();
